@@ -13,6 +13,8 @@ Thanks for helping. These skills run on other people's machines and spend other 
 ```bash
 node scripts/validate.mjs              # structure, hard rules, claims, manifests, safety lints
 node --test scripts/validate.test.mjs  # the validator's own tests (and the review script, if ffmpeg is installed)
+node --test scripts/release.test.mjs   # bump, release and the Claude desktop file
+node scripts/pack-claude.mjs --check   # releases/claude/latest.json matches the files
 claude plugin validate --strict .      # the plugin manifests, as Claude Code reads them
 ```
 
@@ -33,6 +35,12 @@ By opening a pull request you license your contribution under the MIT License an
 - **One `SKILL.md` stays under 300 lines.** Move detail into `references/`.
 - **Content red lines don't move**: adult characters only, no school settings, no real people, no other people's characters or brands.
 
+## One MCP configuration per host
+
+Each host reads its own MCP configuration, so the Cuddler server can tell which app a connection comes from: `.mcp.claude.json` (Claude Code), `.mcp.codex.json` (Codex), `.mcp.cursor.json` (Cursor), `.mcp.hermes.yaml` (Hermes Agent, written as JSON), `.mcp.other.json` (any other agent), and the server inside `openclaw.plugin.json` (OpenClaw). The Claude desktop package gets its own from `scripts/pack-claude.mjs`. Every one sends `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` with its host and `X-Cuddler-Plugin-Version` with `VERSION`; the hosts are a closed set (`PLUGIN_CLIENTS` in `scripts/validate.mjs`), and a new one is agreed with the Cuddler team first. There is no `.mcp.json` at the root: Claude Code loads one next to the file its manifest names and keeps it, which would hide the host. The validator checks every configuration, and that every version header in the repository, docs included, is `VERSION`.
+
+The Hermes adapter is `plugin.yaml` (JSON, which YAML reads as it is), `__init__.py` (it registers each skill as `cuddler:<skill>`) and `after-install.md` (Hermes shows it after the install). Hermes plugins can't add a server that signs in with OAuth, so `docs/hermes.md` has the user add it.
+
 ## Changing what a skill does
 
 1. Add or update a case in `evals/` (see [evals/README.md](evals/README.md)): a `prompt.md`, its `graders/`, and mocks for any tool answer the case needs. Write mocks in the server's own format; the validator checks it.
@@ -47,9 +55,9 @@ Every change that reaches `main` is a new version. In the pull request, run
 node scripts/bump.mjs <x.y.z>   # a patch bump is enough for wording
 ```
 
-It moves the version in `VERSION`, the plugin manifests (Claude Code, Codex, Cursor and OpenClaw) and the marketplace entry, and opens an empty entry on top of `CHANGELOG.md`. Write that entry before you push: CI checks that every version matches and that the entry has text.
+It moves the version in `VERSION`, the plugin manifests (Claude Code, Codex, Cursor, Hermes and OpenClaw), the marketplace entry and every `X-Cuddler-Plugin-Version` header (configurations, `claims.json` and docs; it renders the README blocks again), rewrites `releases/claude/latest.json`, and opens an empty entry on top of `CHANGELOG.md`. Write that entry before you push: CI checks that every version matches and that the entry has text. If you change the skills, the icon or a manifest after the bump, run `node scripts/pack-claude.mjs --latest` again; CI checks that `releases/claude/latest.json` matches the files.
 
-The merge does the rest. `.github/workflows/release.yml` notices the new version, tags `v<version>`, and publishes a GitHub Release with the CHANGELOG entry and the packages attached: `cuddler-<version>-openclaw.zip`, `cuddler-<version>-openai.zip` and `SHA256SUMS`. Then it starts `.github/workflows/clawhub-publish.yml` on the new tag, which builds the OpenClaw package, publishes it to ClawHub and waits for ClawHub's security checks. That workflow runs in the `clawhub` environment, which only release tags can use, and publishes a tag only when its commit is on `main`. ClawHub accepts the workflow's GitHub OIDC token through trusted publishing, so the repository stores no ClawHub token. If a run fails, fix the cause and run it again from the Actions tab: `release` for the tag and the Release, `clawhub-publish` with **Use workflow from** set to the tag (`v<version>`) for ClawHub. `node scripts/release.mjs` runs the same steps locally (`notes`, `summary`, `assets`).
+The merge does the rest. `.github/workflows/release.yml` notices the new version, tags `v<version>`, and publishes a GitHub Release with the CHANGELOG entry and the packages attached: `cuddler-<version>.plugin` (and the same file as `cuddler.plugin`, for a link that always gets the newest), `cuddler-<version>-openclaw.zip`, `cuddler-<version>-openai.zip`, a ZIP per skill and `SHA256SUMS`. It stops before tagging if the `.plugin` it builds differs from `releases/claude/latest.json`. Then it starts `.github/workflows/clawhub-publish.yml` on the new tag, which builds the OpenClaw package, publishes it to ClawHub and waits for ClawHub's security checks. That workflow runs in the `clawhub` environment, which only release tags can use, and publishes a tag only when its commit is on `main`. ClawHub accepts the workflow's GitHub OIDC token through trusted publishing, so the repository stores no ClawHub token. If a run fails, fix the cause and run it again from the Actions tab: `release` for the tag and the Release, `clawhub-publish` with **Use workflow from** set to the tag (`v<version>`) for ClawHub. `node scripts/release.mjs` runs the same steps locally (`notes`, `summary`, `assets`).
 
 ## The OpenAI plugin directory
 
@@ -59,7 +67,19 @@ ChatGPT and Codex share one plugin directory, and its listing is built from this
 node scripts/pack-openai.mjs   # dist/cuddler-<version>-openai.zip
 ```
 
-The ZIP holds the Codex manifest, `.mcp.json`, `skills/`, `assets/`, `LICENSE` and `TRADEMARKS.md`, and the script refuses to build while `validate.mjs` reports an error. Its `.mcp.json` leaves out the source header, because the directory rejects a server with request headers; Cuddler tells directory connections apart by their OAuth client. The validator holds the Codex manifest to the directory's listing rules: no plan names, prices, trials or upgrades in the listing text or the release notes, exactly five positive and three negative review cases, and no `demo_recording_url` until the demo video exists (an empty value clears the one saved in the dashboard). Each GitHub Release carries it as `cuddler-<version>-openai.zip`, and the Cuddler team uploads it on the OpenAI Platform. Changes to skills, the listing text or the icons need a new upload; changes to the Cuddler MCP tools don't.
+The ZIP holds the Codex manifest, `.mcp.json`, `skills/`, `assets/`, `LICENSE` and `TRADEMARKS.md`, and the script refuses to build while `validate.mjs` reports an error. Its `.mcp.json` is `.mcp.codex.json` without the request headers, because the directory rejects a server with request headers, and the packaged manifest points at it; Cuddler tells directory connections apart by their OAuth client. The validator holds the Codex manifest to the directory's listing rules: no plan names, prices, trials or upgrades in the listing text or the release notes, exactly five positive and three negative review cases, and no `demo_recording_url` until the demo video exists (an empty value clears the one saved in the dashboard). Each GitHub Release carries it as `cuddler-<version>-openai.zip`, and the Cuddler team uploads it on the OpenAI Platform. Changes to skills, the listing text or the icons need a new upload; changes to the Cuddler MCP tools don't.
+
+## The Claude desktop file
+
+The Claude desktop app and Cowork install a plugin from one file (Customize → Plugins → Add → Upload plugin):
+
+```bash
+node scripts/pack-claude.mjs            # dist/cuddler-<version>.plugin
+node scripts/pack-claude.mjs --latest   # rewrite releases/claude/latest.json
+node scripts/pack-claude.mjs --check    # does releases/claude/latest.json match the files? (CI)
+```
+
+The file is a ZIP with the Claude Code manifest, `.mcp.json` (`.mcp.claude.json` with the client header `claude_desktop`), `skills/`, `assets/`, `LICENSE` and `TRADEMARKS.md`. Its entries are stored, not compressed, so the same files give the same bytes on any machine: `releases/claude/latest.json` (version, download URL, sha256 and size) is committed with the version and read from `main` by agents and by the Cuddler website, and the release workflow builds the file again and refuses to publish one that doesn't match it. `docs/claude-desktop.md` is the install guide.
 
 ## ClawHub (OpenClaw)
 

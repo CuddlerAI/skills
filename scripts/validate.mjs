@@ -8,9 +8,10 @@
 // SKILL.md ≤ 300 lines, identical "Hard rules" blocks, references and scripts resolve with no orphans and no ../ paths,
 // skills name only real Cuddler MCP tools, no command-line instructions, no third-party keys and no fixed prices in public
 // text, every skill listed in the marketplace, plugin manifests, README and INSTALL (and nothing extra), VERSION in sync with
-// every manifest and CHANGELOG, .mcp.json and both READMEs (this repository's and the ClawHub package's) in sync with
-// claims.json, the plugin source header in .mcp.json for every host, openclaw.plugin.json loading the skills and the
-// Cuddler server with OAuth, the Codex manifest and marketplace within the OpenAI plugin directory's listing rules, an eval case for every
+// every manifest and CHANGELOG, the MCP configurations and both READMEs (this repository's and the ClawHub package's) in
+// sync with claims.json, one MCP configuration per host with the plugin's source, client and version headers, the Hermes
+// adapter, openclaw.plugin.json loading the skills and the Cuddler server with OAuth, releases/claude/latest.json naming
+// this version, the Codex manifest and marketplace within the OpenAI plugin directory's listing rules, an eval case for every
 // skill, eval mocks that carry the server's tool list and answer in its formats, actions pinned to a commit, and safety lints
 // (no direct API calls, no admin routes or internal addresses, no secrets or emails, no invisible characters, and skills
 // link only to cuddler.ai over https).
@@ -47,13 +48,36 @@ export const MCP_TOOLS = Object.freeze([
   "start_upload",
   "finish_upload",
 ]);
-/** The MCP server key in .mcp.json, and the name the plugin's tools carry in eval runs. */
+/** The MCP server key in every MCP configuration, and the name the plugin's tools carry in eval runs. */
 export const MCP_SERVER = "cuddler";
-/**
- * The header that tells the Cuddler server a connection came from this plugin. Claude Code and Cursor send
- * `headers`, Codex sends `http_headers` (it ignores `headers`), so .mcp.json carries both with the same value.
- */
+/** The header that tells the Cuddler server a connection came from this plugin. */
 export const SOURCE_HEADER = Object.freeze({ name: "X-Cuddler-Source", value: "plugin" });
+/** The header that names the host the plugin runs in; its value is one of PLUGIN_CLIENTS. */
+export const CLIENT_HEADER = "X-Cuddler-Plugin-Client";
+/** The header that carries the plugin's version, always VERSION. */
+export const VERSION_HEADER = "X-Cuddler-Plugin-Version";
+/** Every value the client header may take. Cuddler counts connections by them; anything else reads as unknown there. */
+export const PLUGIN_CLIENTS = Object.freeze(["claude_code", "claude_desktop", "codex", "cursor", "grok_bot", "hermes", "openclaw", "other"]);
+/**
+ * One MCP configuration per host, each naming its host in the client header. The root holds no .mcp.json: Claude Code
+ * loads a root .mcp.json next to the file its manifest names and keeps the root one, so a shared file would hide the
+ * host. The JSON files carry `headers` (Claude Code, Cursor and most hosts) and `http_headers` (Codex, which ignores
+ * `headers`) with the same values. The Hermes file is written as JSON, which YAML reads as it is. The Claude desktop
+ * package gets its own configuration from scripts/pack-claude.mjs, and openclaw.plugin.json declares OpenClaw's.
+ */
+export const HOST_MCP_CONFIGS = Object.freeze([
+  Object.freeze({ file: ".mcp.claude.json", client: "claude_code", manifest: ".claude-plugin/plugin.json" }),
+  Object.freeze({ file: ".mcp.codex.json", client: "codex", manifest: ".codex-plugin/plugin.json" }),
+  Object.freeze({ file: ".mcp.cursor.json", client: "cursor", manifest: ".cursor-plugin/plugin.json" }),
+  Object.freeze({ file: ".mcp.hermes.yaml", client: "hermes" }),
+  Object.freeze({ file: ".mcp.other.json", client: "other" }),
+]);
+/** The headers a configuration for `client` sends at `version`, in this order. */
+export function pluginHeaders(client, version) {
+  return { [SOURCE_HEADER.name]: SOURCE_HEADER.value, [CLIENT_HEADER]: client, [VERSION_HEADER]: version };
+}
+/** Where the Claude desktop package is described for agents and the Cuddler website; pack-claude.mjs writes it. */
+export const CLAUDE_LATEST = "releases/claude/latest.json";
 /** The package name on ClawHub, which OpenClaw users install as `clawhub:cuddler`. */
 export const CLAWHUB_PACKAGE = "cuddler";
 /** Links in the ClawHub package's README carry the same attribution as the repository's, with ClawHub as the source. */
@@ -109,7 +133,14 @@ const REQUIRED_FILES = [
   "CONTRIBUTING.md",
   "CODE_OF_CONDUCT.md",
   "claims.json",
-  ".mcp.json",
+  ...HOST_MCP_CONFIGS.map(({ file }) => file),
+  "plugin.yaml",
+  "__init__.py",
+  "after-install.md",
+  CLAUDE_LATEST,
+  "docs/claude-desktop.md",
+  "docs/grok-bot.md",
+  "docs/hermes.md",
   ".claude-plugin/marketplace.json",
   ".claude-plugin/plugin.json",
   ".codex-plugin/plugin.json",
@@ -126,7 +157,7 @@ const PUBLIC_REPOSITORY = "https://github.com/CuddlerAI/skills";
 const LINT_EXEMPT = new Set(["scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/public-wording.mjs"]);
 /** Addresses the public text may show: GitHub's SSH user and the Cuddler team's support address. */
 const ALLOWED_EMAILS = new Set(["git@github.com", "support@cuddler.ai"]);
-const TEXT_EXT = /\.(md|mjs|js|json|sh|ya?ml|txt)$/i;
+const TEXT_EXT = /\.(md|mjs|js|json|sh|ya?ml|txt|py)$/i;
 const SKIP_DIRS = new Set([".git", "node_modules", "results"]);
 /** prompt.md frontmatter keys `claude plugin eval` accepts; unknown keys are errors there too. */
 const EVAL_PROMPT_KEYS = new Set([
@@ -598,7 +629,6 @@ export function validate(root) {
   const cursorPlugin = readJson(".cursor-plugin/plugin.json");
   const openclawPlugin = readJson("openclaw.plugin.json");
   const agentsMarketplace = readJson(".agents/plugins/marketplace.json");
-  const mcpConfig = readJson(".mcp.json");
   const claims = readJson("claims.json");
 
   group(".claude-plugin/marketplace.json lists exactly the skills", () => {
@@ -620,7 +650,7 @@ export function validate(root) {
     compareSets(err, rel, "plugins[0].skills", names, skills);
   });
 
-  group("plugin manifests point at skills/ and .mcp.json, share one name, MIT and this repository", () => {
+  group("plugin manifests point at skills/ and their own MCP configuration, share one name, MIT and this repository", () => {
     const name = marketplace?.plugins?.[0]?.name;
     for (const [rel, manifest] of [
       [".claude-plugin/plugin.json", claudePlugin],
@@ -632,9 +662,9 @@ export function validate(root) {
       else if (name && manifest.name !== name) err(rel, `name "${manifest.name}" differs from the marketplace plugin "${name}"`);
       if (manifest.license !== "MIT") err(rel, `license must be "MIT", found "${manifest.license ?? "missing"}"`);
       if (manifest.repository !== PUBLIC_REPOSITORY) err(rel, `repository must be ${PUBLIC_REPOSITORY}`);
-      // Claude Code reads .mcp.json from the plugin root on its own; Codex and Cursor are told where it is.
-      if (rel !== ".claude-plugin/plugin.json" && manifest.mcpServers !== "./.mcp.json") {
-        err(rel, 'mcpServers must be "./.mcp.json", so the plugin brings the Cuddler MCP server along');
+      const own = HOST_MCP_CONFIGS.find((config) => config.manifest === rel);
+      if (own && manifest.mcpServers !== `./${own.file}`) {
+        err(rel, `mcpServers must be "./${own.file}", so the plugin brings the Cuddler MCP server along and names its host`);
       }
       const declared = manifest.skills;
       if (declared === undefined) {
@@ -830,22 +860,41 @@ export function validate(root) {
     }
   });
 
-  group(".mcp.json declares the cuddler server at claims.json mcp.url, with the plugin source header for every host", () => {
-    const rel = ".mcp.json";
-    if (!mcpConfig) return;
-    const servers = mcpConfig.mcpServers && typeof mcpConfig.mcpServers === "object" ? Object.keys(mcpConfig.mcpServers) : [];
-    if (servers.length !== 1 || servers[0] !== MCP_SERVER) err(rel, `must declare exactly one server, "${MCP_SERVER}"; found ${servers.join(", ") || "none"}`);
-    const server = mcpConfig.mcpServers?.[MCP_SERVER] ?? {};
-    if (server.type !== "http") err(rel, `${MCP_SERVER}.type must be "http"`);
-    const url = claims ? lookup(claims, "mcp.url") : undefined;
-    if (url && server.url !== url) err(rel, `${MCP_SERVER}.url is "${server.url ?? "missing"}"; claims.json mcp.url is "${url}"`);
-    for (const key of ["headers", "http_headers"]) {
-      if (server[key]?.[SOURCE_HEADER.name] !== SOURCE_HEADER.value) {
-        err(rel, `${MCP_SERVER}.${key} must set ${SOURCE_HEADER.name}: ${SOURCE_HEADER.value} (Claude Code and Cursor send headers, Codex sends http_headers)`);
-      }
+  group("one MCP configuration per host: the cuddler server at claims.json mcp.url, with the source, client and version headers", () => {
+    if (exists(".mcp.json")) {
+      err(".mcp.json", `remove it: Claude Code loads a root .mcp.json next to the file its manifest names and keeps the root one, so every host has its own file (${HOST_MCP_CONFIGS.map(({ file }) => file).join(", ")})`);
     }
-    if (JSON.stringify(server.headers ?? {}) !== JSON.stringify(server.http_headers ?? {})) {
-      err(rel, `${MCP_SERVER}.headers and ${MCP_SERVER}.http_headers must be identical, so every host sends the same headers`);
+    const url = claims ? lookup(claims, "mcp.url") : undefined;
+    for (const { file: rel, client } of HOST_MCP_CONFIGS) {
+      if (!exists(rel)) continue; // reported with the required files
+      let config;
+      try {
+        config = JSON.parse(read(rel));
+      } catch (e) {
+        err(rel, `write it as JSON (YAML reads JSON as it is), so this check can read it: ${e.message}`);
+        continue;
+      }
+      const hermes = rel.endsWith(".yaml");
+      const key = hermes ? "mcp_servers" : "mcpServers";
+      const servers = config?.[key] && typeof config[key] === "object" ? Object.keys(config[key]) : [];
+      if (Object.keys(config ?? {}).length !== 1 || servers.length !== 1 || servers[0] !== MCP_SERVER) {
+        err(rel, `must declare exactly one server, ${key}.${MCP_SERVER}; found ${servers.join(", ") || "none"}`);
+      }
+      const server = config?.[key]?.[MCP_SERVER] ?? {};
+      if (url && server.url !== url) err(rel, `${MCP_SERVER}.url is "${server.url ?? "missing"}"; claims.json mcp.url is "${url}"`);
+      for (const local of ["command", "args", "env", "cwd"]) if (local in server) err(rel, `${MCP_SERVER}.${local}: the Cuddler server is remote, not a local process`);
+      const expected = JSON.stringify(pluginHeaders(client, version));
+      if (hermes) {
+        if (server.auth !== "oauth") err(rel, `${MCP_SERVER}.auth must be "oauth": Hermes signs in only to servers marked that way`);
+        if (JSON.stringify(server.headers ?? {}) !== expected) err(rel, `${MCP_SERVER}.headers must be exactly ${expected}`);
+        continue;
+      }
+      if (server.type !== "http") err(rel, `${MCP_SERVER}.type must be "http"`);
+      for (const headerKey of ["headers", "http_headers"]) {
+        if (JSON.stringify(server[headerKey] ?? {}) !== expected) {
+          err(rel, `${MCP_SERVER}.${headerKey} must be exactly ${expected} (most hosts send headers, Codex sends http_headers)`);
+        }
+      }
     }
   });
 
@@ -871,8 +920,9 @@ export function validate(root) {
     if (url && server.url !== url) err(rel, `${MCP_SERVER}.url is "${server.url ?? "missing"}"; claims.json mcp.url is "${url}"`);
     if (server.transport !== "streamable-http") err(rel, `${MCP_SERVER}.transport must be "streamable-http"; OpenClaw falls back to SSE without it`);
     if (server.auth !== "oauth") err(rel, `${MCP_SERVER}.auth must be "oauth"; OpenClaw signs in only to servers marked that way`);
-    if (server.headers?.[SOURCE_HEADER.name] !== SOURCE_HEADER.value || Object.keys(server.headers ?? {}).length !== 1) {
-      err(rel, `${MCP_SERVER}.headers must hold only ${SOURCE_HEADER.name}: ${SOURCE_HEADER.value}, like .mcp.json`);
+    const expectedHeaders = pluginHeaders("openclaw", version);
+    if (JSON.stringify(server.headers ?? {}) !== JSON.stringify(expectedHeaders)) {
+      err(rel, `${MCP_SERVER}.headers must be exactly ${JSON.stringify(expectedHeaders)}, like the other hosts' configurations`);
     }
     if (!Number.isInteger(server.requestTimeoutMs) || server.requestTimeoutMs < 60000) {
       err(rel, `${MCP_SERVER}.requestTimeoutMs must be a whole number of milliseconds, at least 60000: create_image answers when the image is done`);
@@ -894,10 +944,91 @@ export function validate(root) {
         `--url ${url}`,
         "--transport streamable-http",
         "--auth oauth",
-        `--header ${SOURCE_HEADER.name}=${SOURCE_HEADER.value}`,
+        ...Object.entries(expectedHeaders).map(([name, value]) => `--header ${name}=${value}`),
         `--timeout ${Math.round((server.requestTimeoutMs ?? 0) / 1000)}`,
       ];
       for (const flag of flags) if (!` ${add} `.includes(` ${flag} `)) err("claims.json", `install.openclaw: \`openclaw mcp add\` must carry ${flag}, as openclaw.plugin.json declares the server`);
+    }
+  });
+
+  group("the Hermes adapter: plugin.yaml, __init__.py registering the skills, and install commands that match .mcp.hermes.yaml", () => {
+    const rel = "plugin.yaml";
+    if (exists(rel)) {
+      let manifest = null;
+      try {
+        manifest = JSON.parse(read(rel));
+      } catch (e) {
+        err(rel, `write it as JSON (YAML reads JSON as it is), so this check can read it: ${e.message}`);
+      }
+      if (manifest) {
+        const pluginName = marketplace?.plugins?.[0]?.name;
+        if (pluginName && manifest.name !== pluginName) err(rel, `name "${manifest.name ?? ""}" differs from the plugin "${pluginName}"; Hermes names the skills <name>:<skill> after it`);
+        if (manifest.version !== version) err(rel, `version is "${manifest.version ?? "missing"}"; VERSION is ${version}`);
+        if (typeof manifest.description !== "string" || !manifest.description.trim()) err(rel, "description is required: Hermes shows it");
+        if (manifest.license !== "MIT") err(rel, 'license must be "MIT"');
+        for (const key of ["provides_tools", "provides_hooks"]) {
+          if (!Array.isArray(manifest[key]) || manifest[key].length) err(rel, `${key} must be []: the plugin is skills only, and Hermes' doctor checks it against what register() adds`);
+        }
+        for (const key of ["requires_env", "python_dependencies", "pip_dependencies"]) if (key in manifest) err(rel, `"${key}": the plugin needs nothing installed or set`);
+      }
+    }
+    if (exists("__init__.py")) {
+      const code = read("__init__.py");
+      if (!/^def register\(ctx\):/m.test(code)) err("__init__.py", "must define register(ctx), which Hermes calls when the plugin loads");
+      if (!/ctx\.register_skill\(/.test(code)) err("__init__.py", "register(ctx) must register the skills with ctx.register_skill");
+      if (/^\s*(?:import|from)\s+(?!pathlib\b|yaml\b)/m.test(code)) err("__init__.py", "imports only pathlib (and yaml, which Hermes ships): the adapter runs inside Hermes");
+    }
+    const commands = claims ? lookup(claims, "install.hermes") : undefined;
+    if (!Array.isArray(commands)) return; // reported with the other claims
+    const want = (line, why) => {
+      if (!commands.includes(line)) err("claims.json", `install.hermes must include \`${line}\` (${why})`);
+    };
+    want(`hermes plugins install ${PUBLIC_REPOSITORY.replace("https://github.com/", "")} --enable`, "the plugin, from this repository");
+    want(`hermes mcp login ${MCP_SERVER}`, "the sign-in");
+    let server = null;
+    try {
+      server = JSON.parse(read(".mcp.hermes.yaml"))?.mcp_servers?.[MCP_SERVER] ?? null;
+    } catch {
+      // reported with the MCP configurations
+    }
+    if (server) want(`hermes config set mcp_servers.${MCP_SERVER} '${JSON.stringify(server)}'`, "the server exactly as .mcp.hermes.yaml declares it");
+  });
+
+  group(`${CLAUDE_LATEST} names this version's Claude desktop file`, () => {
+    const latest = readJson(CLAUDE_LATEST);
+    if (!latest) return; // reported with the required files
+    const fileName = `cuddler-${version}.plugin`;
+    const expected = {
+      schemaVersion: 1,
+      name: marketplace?.plugins?.[0]?.name ?? "cuddler",
+      client: "claude_desktop",
+      version,
+      fileName,
+      downloadUrl: `${PUBLIC_REPOSITORY}/releases/download/v${version}/${fileName}`,
+      releaseUrl: `${PUBLIC_REPOSITORY}/releases/tag/v${version}`,
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      if (latest[key] !== value) err(CLAUDE_LATEST, `${key} is ${JSON.stringify(latest[key] ?? null)}; expected ${JSON.stringify(value)} (run \`node scripts/pack-claude.mjs --latest\`)`);
+    }
+    if (!/^[0-9a-f]{64}$/.test(String(latest.sha256 ?? ""))) err(CLAUDE_LATEST, "sha256 must be 64 lowercase hex digits");
+    if (!Number.isInteger(latest.sizeBytes) || latest.sizeBytes <= 0) err(CLAUDE_LATEST, "sizeBytes must be a positive whole number");
+  });
+
+  group(`every ${VERSION_HEADER} in the repository is VERSION, and every ${CLIENT_HEADER} is a known host`, () => {
+    // CHANGELOG entries describe past versions, and scripts/ holds the checks and their fixtures.
+    // A quote between a header and its value may be escaped (a command inside a JSON string, as in claims.json).
+    const versionValue = new RegExp(`${VERSION_HEADER}(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'\`])?([0-9A-Za-z.<>_-]+)`, "g");
+    const clientValue = new RegExp(`${CLIENT_HEADER}(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'\`])?([0-9A-Za-z.<>_-]+)`, "g");
+    for (const rel of listFiles(root)) {
+      if (!TEXT_EXT.test(rel) || rel === "CHANGELOG.md" || rel.startsWith("scripts/") || rel.startsWith("dist/")) continue;
+      read(rel).split(/\r?\n/).forEach((line, i) => {
+        for (const [, value] of line.matchAll(versionValue)) {
+          if (value !== version) err(rel, `line ${i + 1}: ${VERSION_HEADER} is ${value}; VERSION is ${version} (node scripts/bump.mjs moves every one)`);
+        }
+        for (const [, value] of line.matchAll(clientValue)) {
+          if (!PLUGIN_CLIENTS.includes(value)) err(rel, `line ${i + 1}: ${CLIENT_HEADER} is "${value}"; Cuddler knows ${PLUGIN_CLIENTS.join(", ")}`);
+        }
+      });
     }
   });
 

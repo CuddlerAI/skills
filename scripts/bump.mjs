@@ -3,14 +3,18 @@
 //
 //   node scripts/bump.mjs <x.y.z> [--date YYYY-MM-DD]    (default date: today, local time)
 //
-// It writes VERSION, the "version" of the four plugin manifests and both versions in the marketplace entry, and adds the
-// heading "## [x.y.z] — date" on top of the CHANGELOG entries. Only the version strings change, so every JSON file keeps its
-// layout. It refuses a version that isn't newer than VERSION and a file whose version doesn't read as VERSION. The new
-// CHANGELOG entry starts empty: write it before you push, because CI fails on an empty entry (release.mjs check).
+// It writes VERSION, the "version" of the five plugin manifests (Hermes' plugin.yaml among them) and both versions in the
+// marketplace entry, every X-Cuddler-Plugin-Version header (the MCP configurations, claims.json and the docs), and adds the
+// heading "## [x.y.z] — date" on top of the CHANGELOG entries. Only the version strings change, so every file keeps its
+// layout. Then it renders the README blocks from claims.json again and rewrites releases/claude/latest.json. It refuses a
+// version that isn't newer than VERSION and a file whose version doesn't read as VERSION. The new CHANGELOG entry starts
+// empty: write it before you push, because CI fails on an empty entry (release.mjs check).
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { CLAIMS_FILES, syncReadme } from "./claims.mjs";
+import { writeLatest } from "./pack-claude.mjs";
 
 /** Every manifest that carries the version, with how many "version" fields in it must equal VERSION. */
 export const VERSIONED_FILES = Object.freeze([
@@ -18,8 +22,27 @@ export const VERSIONED_FILES = Object.freeze([
   [".codex-plugin/plugin.json", 1],
   [".cursor-plugin/plugin.json", 1],
   ["openclaw.plugin.json", 1],
+  ["plugin.yaml", 1],
   [".claude-plugin/marketplace.json", 2],
 ]);
+
+/** The plugin version header, and what may stand between it and its value: a quote (escaped in a JSON string), ": " or "=". */
+const VERSION_HEADER = /(X-Cuddler-Plugin-Version(?:\\?["'])?\s*[:=]\s*(?:\\?["'`])?)([0-9A-Za-z.<>_-]+)/g;
+/** Where bump doesn't look for that header: history, the scripts and their fixtures, build output. */
+const HEADER_SKIP = new Set([".git", "node_modules", "dist", "results", "scripts"]);
+const HEADER_TEXT = /\.(md|mjs|js|json|sh|ya?ml|txt|py)$/i;
+
+/** Every text file that may carry the version header, as sorted repository-relative paths. */
+export function versionHeaderFiles(root, dir = root) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (HEADER_SKIP.has(entry.name) || entry.name.endsWith(".review")) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...versionHeaderFiles(root, full));
+    else if (HEADER_TEXT.test(entry.name)) out.push(relative(root, full).split(sep).join("/"));
+  }
+  return out.filter((rel) => rel !== "CHANGELOG.md").sort();
+}
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +73,17 @@ export function bump(root, next, date) {
     if (found !== count) throw new Error(`${rel} has ${found} "version" field(s) at ${current}; expected ${count}`);
     writes.push([rel, text.replace(field, `$1${next}$2`)]);
   }
+  const written = new Map(writes);
+  for (const rel of versionHeaderFiles(root)) {
+    const text = written.get(rel) ?? read(rel);
+    let found = 0;
+    for (const [, , value] of text.matchAll(VERSION_HEADER)) {
+      if (value !== current) throw new Error(`${rel} has X-Cuddler-Plugin-Version ${value}; expected ${current}`);
+      found += 1;
+    }
+    if (found) written.set(rel, text.replace(VERSION_HEADER, (_, before) => `${before}${next}`));
+  }
+  writes.splice(0, writes.length, ...written);
   const changelog = read("CHANGELOG.md");
   const first = changelog.search(/^## \[/m);
   if (first < 0) throw new Error("CHANGELOG.md has no entry heading such as ## [x.y.z]");
@@ -58,6 +92,18 @@ export function bump(root, next, date) {
   writes.push(["VERSION", `${next}\n`]);
 
   for (const [rel, text] of writes) writeFileSync(join(root, rel), text);
+  const claims = JSON.parse(read("claims.json"));
+  for (const rel of CLAIMS_FILES) {
+    if (!existsSync(join(root, rel))) continue;
+    const before = read(rel);
+    const after = syncReadme(before, claims);
+    if (after !== before) {
+      writeFileSync(join(root, rel), after);
+      writes.push([rel, after]);
+    }
+  }
+  writeLatest(root);
+  writes.push(["releases/claude/latest.json", ""]);
   return { from: current, to: next, files: writes.map(([rel]) => rel) };
 }
 

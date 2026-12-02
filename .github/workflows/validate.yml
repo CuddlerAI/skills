@@ -31,6 +31,8 @@ jobs:
         run: node scripts/claims.mjs --check
       - name: The CHANGELOG entry for VERSION has text
         run: node scripts/release.mjs check
+      - name: releases/claude/latest.json matches the Claude desktop file
+        run: node scripts/pack-claude.mjs --check
       - name: Validator tests
         run: node --test scripts/validate.test.mjs
       - name: Release script tests

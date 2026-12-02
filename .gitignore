@@ -6,3 +6,4 @@ out/
 cc/
 clips/
 dist/
+__pycache__/

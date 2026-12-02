@@ -11,10 +11,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import { render, syncReadme } from "./claims.mjs";
-import { crc32, directoryMcpConfig, packOpenai, packageFiles } from "./pack-openai.mjs";
+import { buildClaudePlugin, claudePackage, latestProblem, packClaude, writeLatest } from "./pack-claude.mjs";
+import { crc32, directoryMcpConfig, packOpenai, packageEntry, packageFiles } from "./pack-openai.mjs";
 import { openclawPackage, packOpenclaw } from "./pack-openclaw.mjs";
 import { wordingProblems } from "./public-wording.mjs";
-import { githubSlug, parseFrontmatter, validate } from "./validate.mjs";
+import { HOST_MCP_CONFIGS, PLUGIN_CLIENTS, githubSlug, parseFrontmatter, validate } from "./validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = ["cuddler-setup", "cuddler-generate", "cuddler-character-clip", "cuddler-review", "cuddler-watermark"];
@@ -164,7 +165,8 @@ test("version drift fails", () => {
 test("manifests must stay MIT, on this repository, without strict:false", () => {
   expectError(withCopy((d) => editJson(d, ".codex-plugin/plugin.json", (j) => ({ ...j, license: "Proprietary" }))), /license must be "MIT"/);
   expectError(withCopy((d) => editJson(d, ".cursor-plugin/plugin.json", (j) => ({ ...j, repository: "https://github.com/CuddlerAI/cuddler-skills" }))), /repository must be/);
-  expectError(withCopy((d) => editJson(d, ".cursor-plugin/plugin.json", (j) => ({ ...j, mcpServers: undefined }))), /cursor-plugin\/plugin\.json: mcpServers must be "\.\/\.mcp\.json"/);
+  expectError(withCopy((d) => editJson(d, ".cursor-plugin/plugin.json", (j) => ({ ...j, mcpServers: undefined }))), /cursor-plugin\/plugin\.json: mcpServers must be "\.\/\.mcp\.cursor\.json"/);
+  expectError(withCopy((d) => editJson(d, ".claude-plugin/plugin.json", (j) => ({ ...j, mcpServers: "./.mcp.codex.json" }))), /claude-plugin\/plugin\.json: mcpServers must be "\.\/\.mcp\.claude\.json"/);
   expectError(withCopy((d) => editJson(d, ".cursor-plugin/plugin.json", (j) => ({ ...j, logo: "./assets/missing.png" }))), /logo \.\/assets\/missing\.png does not exist/);
   expectError(withCopy((d) => edit(d, ".claude-plugin/marketplace.json", (t) => t.replace('"source": "./",', '"source": "./",\n      "strict": false,'))), /strict must not be false/);
 });
@@ -184,7 +186,7 @@ test("the Codex manifest must fit the OpenAI plugin directory listing rules", ()
   expectError(codex(iface({ composerIcon: undefined })), /interface\.composerIcon is required/);
   expectError(codex(iface({ category: "Design" })), /interface\.category "Design" is not a directory category/);
   expectError(codex((j) => ({ ...j, description: "x".repeat(1100) })), /description is 1100 characters; the limit is 1024/);
-  expectError(codex((j) => ({ ...j, mcpServers: undefined })), /mcpServers must be "\.\/\.mcp\.json"/);
+  expectError(codex((j) => ({ ...j, mcpServers: undefined })), /mcpServers must be "\.\/\.mcp\.codex\.json"/);
   expectError(codex((j) => ({ ...j, apps: "./.app.json" })), /"apps" can't be in a package for the OpenAI plugin directory/);
   const openai = (patch) => (j) => ({ ...j, extensions: { "com.openai": { ...j.extensions["com.openai"], ...patch(j.extensions["com.openai"]) } } });
   const cases = (patch) => openai((o) => ({ review: { ...o.review, test_cases: { ...o.review.test_cases, ...patch(o.review.test_cases) } } }));
@@ -221,13 +223,19 @@ test("pack-openai builds the directory package: plugin files only, reproducible,
     }
     for (const name of names) assert.doesNotMatch(name, /^(?:\.claude-plugin|\.cursor-plugin|\.agents|\.github|evals|scripts)\/|^README\.md$/);
     for (const entry of entries) {
-      // The package's .mcp.json is written without request headers; every other file is the repository's.
-      const source = entry.name === ".mcp.json" ? directoryMcpConfig(ROOT) : readFileSync(join(ROOT, entry.name));
+      // The package's .mcp.json is .mcp.codex.json without request headers, and its manifest points at it; every other
+      // file is the repository's.
+      const source = packageEntry(ROOT, entry.name).data;
+      if (entry.name !== ".mcp.json" && entry.name !== ".codex-plugin/plugin.json") assert.ok(source.equals(readFileSync(join(ROOT, entry.name))), entry.name);
       assert.ok(entry.data.equals(source), `${entry.name} differs after unzipping`);
       assert.equal(entry.crc, crc32(source), `${entry.name} has a wrong CRC`);
     }
     const mcp = JSON.parse(entries.find((e) => e.name === ".mcp.json").data);
     assert.equal(mcp.mcpServers.cuddler.url, "https://mcp.cuddler.ai/mcp");
+    assert.deepEqual(mcp, JSON.parse(directoryMcpConfig(ROOT)));
+    const manifest = JSON.parse(entries.find((e) => e.name === ".codex-plugin/plugin.json").data);
+    assert.equal(manifest.mcpServers, "./.mcp.json", "the packaged manifest must name the packaged .mcp.json");
+    assert.deepEqual({ ...manifest, mcpServers: undefined }, { ...JSON.parse(readFileSync(join(ROOT, ".codex-plugin/plugin.json"), "utf8")), mcpServers: undefined });
     for (const [name, server] of Object.entries(mcp.mcpServers)) {
       assert.ok(!("headers" in server) && !("http_headers" in server), `${name} keeps request headers, which the directory rejects`);
     }
@@ -258,7 +266,8 @@ test("openclaw.plugin.json must load the skills and sign in to the cuddler serve
   expectError(server(({ auth, ...rest }) => rest), /cuddler\.auth must be "oauth"/);
   expectError(server(({ transport, ...rest }) => rest), /cuddler\.transport must be "streamable-http"/);
   expectError(server((s) => ({ ...s, url: "https://mcp.example.com/mcp" })), /openclaw\.plugin\.json: cuddler\.url is .*claims\.json mcp\.url/);
-  expectError(server((s) => ({ ...s, headers: {} })), /cuddler\.headers must hold only X-Cuddler-Source: plugin/);
+  expectError(server((s) => ({ ...s, headers: {} })), /cuddler\.headers must be exactly \{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"openclaw"/);
+  expectError(server((s) => ({ ...s, headers: { ...s.headers, "X-Cuddler-Plugin-Client": "codex" } })), /cuddler\.headers must be exactly/);
   expectError(server((s) => ({ ...s, requestTimeoutMs: 30000 })), /requestTimeoutMs must be .* at least 60000/);
   expectError(manifest((j) => ({ ...j, version: "0.0.1" })), /openclaw\.plugin\.json: version is "0\.0\.1"/);
   expectError(manifest((j) => ({ ...j, skills: ["./skills/cuddler-setup"] })), /skills must be \["\.\/skills"\]/);
@@ -283,6 +292,122 @@ test("the ClawHub README follows claims.json, lists every skill and sells nothin
   const claims = JSON.parse(readFileSync(join(ROOT, "claims.json"), "utf8"));
   const text = readFileSync(join(ROOT, "clawhub/README.md"), "utf8");
   assert.equal(syncReadme(text, claims), text, "clawhub/README.md must match claims.json as committed");
+});
+
+test("one MCP configuration per host, each naming its own host and VERSION", () => {
+  const version = readFileSync(join(ROOT, "VERSION"), "utf8").trim();
+  const clients = new Set();
+  for (const { file, client } of HOST_MCP_CONFIGS) {
+    assert.ok(PLUGIN_CLIENTS.includes(client), client);
+    assert.ok(!clients.has(client), `${client} has two configurations`);
+    clients.add(client);
+    const config = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+    const server = (config.mcpServers ?? config.mcp_servers).cuddler;
+    for (const key of file.endsWith(".yaml") ? ["headers"] : ["headers", "http_headers"]) {
+      assert.deepEqual(server[key], { "X-Cuddler-Source": "plugin", "X-Cuddler-Plugin-Client": client, "X-Cuddler-Plugin-Version": version }, `${file} ${key}`);
+    }
+  }
+  expectError(withCopy((d) => writeFileSync(join(d, ".mcp.json"), readFileSync(join(d, ".mcp.claude.json")))), /\.mcp\.json: remove it: Claude Code loads a root \.mcp\.json/);
+  expectError(withCopy((d) => rmSync(join(d, ".mcp.hermes.yaml"))), /\.mcp\.hermes\.yaml: required file is missing/);
+  expectError(withCopy((d) => edit(d, ".mcp.hermes.yaml", (t) => t.replace('"auth": "oauth",', ""))), /\.mcp\.hermes\.yaml: cuddler\.auth must be "oauth"/);
+  expectError(withCopy((d) => writeFileSync(join(d, ".mcp.hermes.yaml"), "mcp_servers:\n  cuddler:\n    url: x\n")), /\.mcp\.hermes\.yaml: write it as JSON/);
+  expectError(withCopy((d) => edit(d, "docs/hermes.md", (t) => t.replace(/"X-Cuddler-Plugin-Version":"[\d.]+"/, '"X-Cuddler-Plugin-Version":"0.0.1"'))), /docs\/hermes\.md: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
+  expectError(withCopy((d) => edit(d, "docs/grok-bot.md", (t) => t.replace("X-Cuddler-Plugin-Client: grok_bot", "X-Cuddler-Plugin-Client: grok"))), /docs\/grok-bot\.md: line \d+: X-Cuddler-Plugin-Client is "grok"/);
+  // In claims.json the Hermes command sits inside a JSON string, so its quotes are escaped.
+  expectError(withCopy((d) => edit(d, "claims.json", (t) => t.replace(/(X-Cuddler-Plugin-Version\\":\\")[\d.]+/, "$10.0.1"))), /claims\.json: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
+});
+
+test("the Hermes adapter: manifest, register(ctx) and install commands", () => {
+  const manifest = (fn) => withCopy((d) => editJson(d, "plugin.yaml", fn));
+  expectError(manifest((j) => ({ ...j, name: "cuddler-skills" })), /plugin\.yaml: name "cuddler-skills" differs from the plugin "cuddler"/);
+  expectError(manifest((j) => ({ ...j, version: "0.0.1" })), /plugin\.yaml: version is "0\.0\.1"/);
+  expectError(manifest((j) => ({ ...j, provides_tools: ["whoami"] })), /provides_tools must be \[\]/);
+  expectError(withCopy((d) => edit(d, "__init__.py", (t) => t.replace("def register(ctx):", "def setup(ctx):"))), /__init__\.py: must define register\(ctx\)/);
+  expectError(withCopy((d) => edit(d, "__init__.py", (t) => t.replace("from pathlib import Path", "import os\nfrom pathlib import Path"))), /__init__\.py: imports only pathlib/);
+  expectError(
+    withCopy((d) => editJson(d, "claims.json", (j) => ({ ...j, install: { ...j.install, hermes: j.install.hermes.map((line) => line.replace('"auth":"oauth",', "")) } }))),
+    /install\.hermes must include `hermes config set mcp_servers\.cuddler/,
+  );
+});
+
+test("__init__.py registers every skill with its description, as Hermes calls it", (t) => {
+  if (spawnSync("python3", ["--version"], { stdio: "ignore" }).status !== 0) return t.skip("python3 is not installed");
+  const script = [
+    "import importlib.util, json, sys",
+    "spec = importlib.util.spec_from_file_location('cuddler_plugin', sys.argv[1])",
+    "mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)",
+    "calls = []",
+    "class Ctx:",
+    "    def register_skill(self, name, path, description='', frontmatter=None):",
+    "        calls.append({'name': name, 'path': str(path), 'description': description, 'frontmatter': frontmatter})",
+    "mod.register(Ctx())",
+    "print(json.dumps(calls))",
+  ].join("\n");
+  const run = spawnSync("python3", ["-I", "-c", script, join(ROOT, "__init__.py")], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const calls = JSON.parse(run.stdout);
+  assert.deepEqual(calls.map((c) => c.name), [...SKILLS].sort());
+  for (const call of calls) {
+    const { data } = parseFrontmatter(readFileSync(join(ROOT, "skills", call.name, "SKILL.md"), "utf8"));
+    assert.equal(call.path, join(ROOT, "skills", call.name, "SKILL.md"));
+    assert.equal(call.description, data.description, `${call.name}: the description Hermes lists`);
+    assert.equal(call.frontmatter.name, call.name);
+  }
+});
+
+test("pack-claude builds the Claude desktop file: one manifest at the root, its own .mcp.json, stored, matching latest.json", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cuddler-pack-test-"));
+  try {
+    const first = packClaude(ROOT, join(dir, "a.plugin"));
+    const second = packClaude(ROOT, join(dir, "b.plugin"));
+    assert.equal(first.sha256, second.sha256, "two builds of the same files must be byte-identical");
+    assert.equal(latestProblem(ROOT), null, "releases/claude/latest.json must match the committed files");
+    const latest = JSON.parse(readFileSync(join(ROOT, "releases/claude/latest.json"), "utf8"));
+    assert.equal(latest.sha256, first.sha256);
+    assert.equal(latest.sizeBytes, first.bytes);
+    const entries = readZip(readFileSync(first.out));
+    const names = entries.map((e) => e.name);
+    assert.deepEqual(names, claudePackage(ROOT).map((e) => e.name));
+    assert.equal(names.filter((n) => n.endsWith(".claude-plugin/plugin.json")).length, 1, "the Claude app wants exactly one manifest");
+    for (const required of [".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "TRADEMARKS.md", "assets/logo.png", ...SKILLS.map((s) => `skills/${s}/SKILL.md`)]) {
+      assert.ok(names.includes(required), `${required} is missing from the file`);
+    }
+    for (const name of names) assert.doesNotMatch(name, /^(?:bin|evals|scripts|releases|docs|\.github|\.codex-plugin|\.cursor-plugin)\/|^\.mcp\.[a-z]+\.(?:json|yaml)$/);
+    const manifest = JSON.parse(entries.find((e) => e.name === ".claude-plugin/plugin.json").data);
+    assert.ok(!("mcpServers" in manifest), "the file's manifest reads the default .mcp.json");
+    assert.equal(manifest.version, readFileSync(join(ROOT, "VERSION"), "utf8").trim());
+    const server = JSON.parse(entries.find((e) => e.name === ".mcp.json").data).mcpServers.cuddler;
+    assert.equal(server.url, "https://mcp.cuddler.ai/mcp");
+    assert.equal(server.headers["X-Cuddler-Plugin-Client"], "claude_desktop");
+    assert.deepEqual(server.headers, server.http_headers);
+    for (const entry of entries) {
+      if (entry.name.startsWith("skills/")) assert.ok(entry.data.equals(readFileSync(join(ROOT, entry.name))), `${entry.name} differs`);
+    }
+    assert.equal(entries.find((e) => e.name.endsWith("/watermark.sh"))?.mode, 0o100755);
+    if (spawnSync("unzip", ["-v"], { stdio: "ignore" }).status === 0) {
+      const check = spawnSync("unzip", ["-tq", first.out], { encoding: "utf8" });
+      assert.equal(check.status, 0, check.stdout + check.stderr);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("releases/claude/latest.json goes stale when the files change, and --latest brings it back", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cuddler-pack-test-"));
+  try {
+    copyRepo(dir);
+    assert.equal(latestProblem(dir), null);
+    edit(dir, "skills/cuddler-generate/SKILL.md", (t) => `${t}\n`);
+    assert.match(latestProblem(dir), /doesn't match the plugin file/);
+    const latest = writeLatest(dir);
+    assert.equal(latestProblem(dir), null);
+    assert.equal(latest.sha256, buildClaudePlugin(dir).latest.sha256);
+    editJson(dir, "releases/claude/latest.json", (j) => ({ ...j, downloadUrl: "https://example.test/x.plugin" }));
+    expectError(validate(dir).errors.map((e) => `${e.file}: ${e.message}`), /releases\/claude\/latest\.json: downloadUrl/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("pack-openclaw builds the ClawHub package: OpenClaw manifest, skills, the OAuth server, reproducible", () => {
@@ -382,16 +507,16 @@ test("skills that sell credits, plans or upgrades fail", () => {
   assert.ok(!allowed.some((e) => /sells credits or plans/.test(e)), allowed.join("\n"));
 });
 
-test("the README and .mcp.json must follow claims.json", () => {
+test("the README and the MCP configurations must follow claims.json", () => {
   expectError(withCopy((d) => editJson(d, "claims.json", (j) => ({ ...j, tagline: "Something else." }))), /block "tagline" differs from claims\.json/);
-  expectError(withCopy((d) => editJson(d, ".mcp.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, url: "https://example.test/mcp" } } }))), /\.mcp\.json: cuddler\.url/);
+  expectError(withCopy((d) => editJson(d, ".mcp.claude.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, url: "https://example.test/mcp" } } }))), /\.mcp\.claude\.json: cuddler\.url/);
   expectError(
-    withCopy((d) => editJson(d, ".mcp.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, http_headers: undefined } } }))),
-    /\.mcp\.json: cuddler\.http_headers must set X-Cuddler-Source: plugin/,
+    withCopy((d) => editJson(d, ".mcp.codex.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, http_headers: undefined } } }))),
+    /\.mcp\.codex\.json: cuddler\.http_headers must be exactly/,
   );
   expectError(
-    withCopy((d) => editJson(d, ".mcp.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, headers: { ...j.mcpServers.cuddler.headers, "X-Extra": "1" } } } }))),
-    /\.mcp\.json: cuddler\.headers and cuddler\.http_headers must be identical/,
+    withCopy((d) => editJson(d, ".mcp.cursor.json", (j) => ({ mcpServers: { cuddler: { ...j.mcpServers.cuddler, headers: { ...j.mcpServers.cuddler.headers, "X-Extra": "1" } } } }))),
+    /\.mcp\.cursor\.json: cuddler\.headers must be exactly/,
   );
   expectError(withCopy((d) => editJson(d, "claims.json", (j) => ({ ...j, links: { ...j.links, signup: { label: "Cuddler", url: "https://cuddler.ai/" } } }))), /must carry utm_source=github/);
   expectError(withCopy((d) => appendFileSync(join(d, "README.md"), "\nTry https://cuddler.ai/studio today.\n")), /needs the GitHub attribution/);

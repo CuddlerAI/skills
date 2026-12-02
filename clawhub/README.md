@@ -17,7 +17,7 @@ Make AI videos and images on your own Cuddler account from OpenClaw. Ask in any 
 <!-- claims:install.openclaw -->
 ```bash
 openclaw plugins install clawhub:cuddler
-openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --timeout 240
+openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240
 openclaw mcp login cuddler
 ```
 <!-- /claims:install.openclaw -->
@@ -54,7 +54,7 @@ OpenClaw runs Cuddler's tools without stopping to ask, so the price question in 
 - Your prompts and reference pictures go to Cuddler to make the render. Finished files come back in your chat, which fetches them from Cuddler's storage.
 - Everything you make stays private in your Cuddler account until you publish it in the Cuddler app.
 - The skills decline minors and school settings, real people, and other people's characters and brands.
-- The plugin adds one fixed header, `X-Cuddler-Source: plugin`, to its requests to the Cuddler MCP server, so Cuddler can count the connections that come from the plugin. It says nothing about you or your machine.
+- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: openclaw` and `X-Cuddler-Plugin-Version` with the plugin's version. They say nothing about you or your machine.
 
 ## Source and support
 

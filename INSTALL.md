@@ -1,6 +1,6 @@
 # Install
 
-Two parts: the **skills** (instructions your agent reads) and the **Cuddler MCP server** (the tools that actually make images and videos). Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program; free plans, trials and gifted plans can't connect. On Claude Code and Codex the plugin brings both. The Cursor plugin is ready but not listed in Cursor's marketplace yet, so on Cursor and other agents you add them one by one.
+Two parts: the **skills** (instructions your agent reads) and the **Cuddler MCP server** (the tools that actually make images and videos). Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program; free plans, trials and gifted plans can't connect. On Claude Code, the Claude desktop app, Codex, Cursor and OpenClaw the plugin brings both; on Hermes Agent the plugin brings the skills and one command adds the server; on Grok Bot and other agents you add the server yourself.
 
 ## Claude Code
 
@@ -22,9 +22,13 @@ You rarely need to type them: ask for what you want ("make a 10-second clip of �
 
 Update: in `/plugin`, open the Cuddler marketplace and choose **Enable auto-update**, and Claude Code keeps the marketplace and the plugin up to date. By hand: `/plugin marketplace update cuddler`. Remove: `/plugin uninstall cuddler@cuddler`.
 
-## Claude app
+## Claude desktop app
 
-The chat in the Claude app (claude.ai and the desktop app) takes Cuddler as a connector plus five uploaded skills. Until Cuddler is listed in Claude's directory, you add both by hand. The README has [the same steps with screenshots](README.md#claude-app).
+Each release carries `cuddler-<version>.plugin`: the five skills and the Cuddler connector in one file, for Customize → Plugins → **Add** → **Upload plugin** in the Claude desktop app and Cowork. Turn on **Code execution and file creation** first, then upload the file, open the plugin's Cuddler connector, choose **Connect** and sign in. Step by step: [docs/claude-desktop.md](docs/claude-desktop.md). [`releases/claude/latest.json`](releases/claude/latest.json) names the current file with its size and sha256.
+
+## Claude app, by hand
+
+The chat in the Claude app (claude.ai and the desktop app) also takes Cuddler as a connector plus five uploaded skills. Until Cuddler is listed in Claude's directory, you can add both by hand. The README has [the same steps with screenshots](README.md#claude-app-by-hand).
 
 1. Settings → Capabilities: turn on **Code execution and file creation**. Skills need it.
 2. Customize → Connectors → **+ Add** → **Add custom connector**: name `Cuddler`, URL `https://mcp.cuddler.ai/mcp`, **Continue**, keep the detected options (**Sign in now**, **Use Claude's published identity**, no request headers) and **Add**. Choose **Connect**; in the desktop app, **Continue connecting** if it asks. On Cuddler's page, sign in, tick **Spend credits to make images and videos** if Claude should make things, and **Allow**.
@@ -75,6 +79,40 @@ The skills still quote every render first and wait for you: answer with `codex e
 
 Update (app and CLI): **Upgrade marketplace** next to Cuddler in the app's marketplace list, or `codex plugin marketplace upgrade`. Remove: `codex plugin remove cuddler@cuddler`.
 
+## Cursor
+
+Cuddler isn't listed in Cursor's marketplace yet. Cursor loads plugins from its local plugins folder, so put this repository there:
+
+1. Clone it:
+
+   ```bash
+   git clone https://github.com/CuddlerAI/skills ~/.cursor/plugins/local/cuddler
+   ```
+
+   Clone it into that folder rather than linking it: Cursor skips a symbolic link that points outside the folder. On Cursor Enterprise, local plugins load only when your admin allows local plugin imports.
+2. Restart Cursor, or run **Developer: Reload Window**. Cursor reads the plugin's `.cursor-plugin/plugin.json`: the five skills and the Cuddler MCP server from `.mcp.cursor.json`.
+3. In Cursor's MCP settings (**Customize** in the Agents Window), choose **Connect** on Cuddler. A Cuddler page opens in your browser: sign in, and tick **Spend credits** if you want images and videos.
+4. Start a new chat and ask: "Is my Cuddler account connected?"
+
+Update: `git -C ~/.cursor/plugins/local/cuddler/ pull`, then reload Cursor. Remove: delete the folder and reload. Once Cuddler is in Cursor's marketplace, install it from there instead and delete this folder, so Cursor doesn't load Cuddler twice.
+
+## Grok Bot
+
+Grok Bot's apps come from the Cursor Marketplace, where Cuddler isn't listed yet. Add it as a custom connector instead: **Connect apps** → **Add a custom connector**, type **Remote HTTPS**, server URL `https://mcp.cuddler.ai/mcp`, the headers `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: grok_bot` and `X-Cuddler-Plugin-Version: 0.3.22`, no client ID; then **Add plugin** and **Authenticate**. This brings Cuddler's tools; the skills come once the plugin is in the marketplace. Step by step: [docs/grok-bot.md](docs/grok-bot.md).
+
+## Hermes Agent
+
+```bash
+hermes plugins install CuddlerAI/skills --enable
+hermes config set mcp_servers.cuddler '{"url":"https://mcp.cuddler.ai/mcp","auth":"oauth","headers":{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"hermes","X-Cuddler-Plugin-Version":"0.3.22"}}'
+hermes mcp login cuddler
+hermes mcp test cuddler
+```
+
+The plugin brings the five skills as `cuddler:cuddler-setup` and so on. Hermes plugins can't add a server that signs in with OAuth, so the second command adds the Cuddler server to Hermes' configuration and leaves everything else in it alone. The login opens a Cuddler page in your browser (`--flow device` on a machine without one). Then start a new Hermes session and ask whether your Cuddler account is connected. Step by step: [docs/hermes.md](docs/hermes.md).
+
+Update: `hermes plugins update cuddler`, then the `hermes config set` line again. Remove: `hermes plugins remove cuddler` and `hermes mcp remove cuddler`.
+
 ## OpenClaw
 
 Needs OpenClaw 2026.9.9 or newer.
@@ -89,7 +127,7 @@ Needs OpenClaw 2026.9.9 or newer.
 2. Sign in. In the Control UI, open **Plugins → Cuddler → Accounts** and choose **Connect**. From a terminal:
 
    ```bash
-   openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --timeout 240
+   openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240
    openclaw mcp login cuddler
    ```
 
@@ -108,13 +146,13 @@ gemini mcp add --transport http cuddler https://mcp.cuddler.ai/mcp
 
 Then, inside Gemini CLI: `/mcp auth cuddler`. Update the skills with `npx skills update`.
 
-## Cursor and other agents
-
-The repository carries a Cursor plugin manifest, but Cuddler isn't listed in Cursor's marketplace yet. Until it is:
+## Other agents
 
 1. Install the skills: `npx skills add CuddlerAI/skills` (it asks which agent; `-a <agent>` picks one).
-2. Add the MCP server `https://mcp.cuddler.ai/mcp` (Streamable HTTP). For Cursor, the Cuddler assistants page at https://cuddler.ai/mcp has a one-click link.
+2. Add the MCP server `https://mcp.cuddler.ai/mcp` (Streamable HTTP, OAuth). [`.mcp.other.json`](.mcp.other.json) has it in the common `mcpServers` format, with the three headers that tell Cuddler the connection comes from these instructions; agents that can't add headers work without them. The Cuddler assistants page at https://cuddler.ai/mcp has one-click links for several agents.
 3. Sign in when your agent asks, in the browser.
+
+Or paste the prompt at the top of the [README](README.md) to your agent and let it do the install.
 
 Update the skills with `npx skills update`.
 

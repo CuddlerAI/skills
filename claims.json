@@ -1,6 +1,6 @@
 {
   "$comment": "The one source of every public claim. README blocks between <!-- claims:<key> --> markers are generated from it by `node scripts/claims.mjs`, and CI checks they match. No prices here: quotes come from the Cuddler tools at runtime.",
-  "tagline": "Make AI videos and images from Claude Code, Codex, Cursor or OpenClaw, with the Cuddler membership you already have.",
+  "tagline": "Make AI videos and images from Claude, Codex, Cursor, Grok Bot, Hermes or OpenClaw, with the Cuddler membership you already have.",
   "beta": "**Beta.** The skills are new and still changing. Tell us what breaks in the issues.",
   "mcp": {
     "url": "https://mcp.cuddler.ai/mcp"
@@ -16,8 +16,13 @@
     ],
     "openclaw": [
       "openclaw plugins install clawhub:cuddler",
-      "openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --timeout 240",
+      "openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240",
       "openclaw mcp login cuddler"
+    ],
+    "hermes": [
+      "hermes plugins install CuddlerAI/skills --enable",
+      "hermes config set mcp_servers.cuddler '{\"url\":\"https://mcp.cuddler.ai/mcp\",\"auth\":\"oauth\",\"headers\":{\"X-Cuddler-Source\":\"plugin\",\"X-Cuddler-Plugin-Client\":\"hermes\",\"X-Cuddler-Plugin-Version\":\"0.3.22\"}}'",
+      "hermes mcp login cuddler"
     ],
     "other": [
       "npx skills add CuddlerAI/skills"

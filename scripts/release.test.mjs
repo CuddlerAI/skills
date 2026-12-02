@@ -10,7 +10,8 @@ import { dirname, join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
-import { VERSIONED_FILES, bump, compareVersions } from "./bump.mjs";
+import { VERSIONED_FILES, bump, compareVersions, versionHeaderFiles } from "./bump.mjs";
+import { latestProblem } from "./pack-claude.mjs";
 import { buildAssets, changelogEntry, entrySummary } from "./release.mjs";
 import { validate } from "./validate.mjs";
 
@@ -71,6 +72,17 @@ test("bump moves every version and adds an empty CHANGELOG entry that CI rejects
     }
     // Only the version strings change: the openclaw manifest keeps its one-line skills array.
     assert.match(read(dir, "openclaw.plugin.json"), /"skills": \["\.\/skills"\]/);
+    // Every plugin version header moves too: configurations, claims.json, docs and the README rendered from claims.json.
+    const headers = versionHeaderFiles(dir).filter((rel) => /X-Cuddler-Plugin-Version(?:\\?["'])?\s*[:=]\s*(?:\\?["'`])?\d/.test(read(dir, rel)));
+    for (const rel of [".mcp.claude.json", ".mcp.hermes.yaml", "claims.json", "README.md", "docs/hermes.md", "docs/grok-bot.md", "openclaw.plugin.json"]) {
+      assert.ok(headers.includes(rel), `${rel} carries no version header`);
+    }
+    for (const rel of headers) {
+      assert.ok(!read(dir, rel).includes(before), `${rel} still names ${before}`);
+      assert.ok(read(dir, rel).includes(next), `${rel} doesn't name ${next}`);
+    }
+    assert.equal(JSON.parse(read(dir, "releases/claude/latest.json")).version, next);
+    assert.equal(latestProblem(dir), null, "bump rewrites releases/claude/latest.json");
     const changelog = read(dir, "CHANGELOG.md");
     assert.ok(changelog.indexOf(`## [${next}] — 2026-10-15`) < changelog.indexOf(`## [${before}]`));
     assert.equal(changelogEntry(changelog, next), "");
@@ -92,6 +104,16 @@ test("bump refuses an older version and leaves every file alone when one is out 
     writeFileSync(join(dir, ".cursor-plugin/plugin.json"), cursor.replace(`"version": "${before}"`, `"version": "9.9.9"`));
     const snapshot = Object.fromEntries(["VERSION", "CHANGELOG.md", ...VERSIONED_FILES.map(([rel]) => rel)].map((rel) => [rel, read(dir, rel)]));
     assert.throws(() => bump(dir, nextPatch(before), "2026-10-15"), /\.cursor-plugin\/plugin\.json has 0 "version" field/);
+    for (const [rel, text] of Object.entries(snapshot)) assert.equal(read(dir, rel), text, `${rel} changed`);
+  }));
+
+test("bump refuses a version header that is out of step and writes nothing", () =>
+  withCopy((dir) => {
+    const before = read(dir, "VERSION").trim();
+    writeFileSync(join(dir, "docs/hermes.md"), read(dir, "docs/hermes.md").replace(`"X-Cuddler-Plugin-Version":"${before}"`, '"X-Cuddler-Plugin-Version":"0.0.1"'));
+    const files = ["VERSION", "CHANGELOG.md", "README.md", "releases/claude/latest.json", ...versionHeaderFiles(dir), ...VERSIONED_FILES.map(([rel]) => rel)];
+    const snapshot = Object.fromEntries(files.map((rel) => [rel, read(dir, rel)]));
+    assert.throws(() => bump(dir, nextPatch(before), "2026-10-15"), /docs\/hermes\.md has X-Cuddler-Plugin-Version 0\.0\.1/);
     for (const [rel, text] of Object.entries(snapshot)) assert.equal(read(dir, rel), text, `${rel} changed`);
   }));
 
@@ -128,15 +150,21 @@ test("the CHANGELOG entry for VERSION in this repository has text", () => {
   assert.ok(changelogEntry(read(ROOT, "CHANGELOG.md"), version), `no text for ${version}`);
 });
 
-test("buildAssets writes both packages, a ZIP per skill and their checksums", () =>
+test("buildAssets writes the Claude desktop file, both packages, a ZIP per skill and their checksums", () =>
   withCopy((dir) => {
     const out = join(dir, "dist", "release");
     const { version, files } = buildAssets(dir, out);
     const skills = ["cuddler-character-clip", "cuddler-generate", "cuddler-review", "cuddler-setup", "cuddler-watermark"];
     assert.deepEqual(
       files.map((f) => f.slice(out.length + 1)),
-      [`cuddler-${version}-openclaw.zip`, `cuddler-${version}-openai.zip`, ...skills.map((s) => `${s}.zip`), "SHA256SUMS"],
+      [`cuddler-${version}-openclaw.zip`, `cuddler-${version}-openai.zip`, `cuddler-${version}.plugin`, ...skills.map((s) => `${s}.zip`), "SHA256SUMS"],
     );
+    const plugin = unzip(readFileSync(files[2]));
+    assert.equal(JSON.parse(plugin.get(".claude-plugin/plugin.json")).version, version);
+    assert.equal(JSON.parse(plugin.get(".mcp.json")).mcpServers.cuddler.headers["X-Cuddler-Plugin-Client"], "claude_desktop");
+    const latest = JSON.parse(read(dir, "releases/claude/latest.json"));
+    assert.equal(latest.sha256, createHash("sha256").update(readFileSync(files[2])).digest("hex"));
+    assert.equal(latest.sizeBytes, readFileSync(files[2]).length);
     const openclaw = unzip(readFileSync(files[0]));
     assert.equal(JSON.parse(openclaw.get("package.json")).version, version);
     assert.equal(JSON.parse(openclaw.get("openclaw.plugin.json")).version, version);
@@ -145,13 +173,13 @@ test("buildAssets writes both packages, a ZIP per skill and their checksums", ()
     assert.equal(JSON.parse(openai.get(".codex-plugin/plugin.json")).version, version);
     for (const [i, skill] of skills.entries()) {
       // The Claude app finds the skill at <skill>/SKILL.md, so every entry sits under the skill's folder.
-      const entries = unzip(readFileSync(files[2 + i]));
+      const entries = unzip(readFileSync(files[3 + i]));
       assert.equal(entries.get(`${skill}/SKILL.md`)?.toString(), read(dir, `skills/${skill}/SKILL.md`));
       for (const name of entries.keys()) assert.ok(name.startsWith(`${skill}/`), `${name} is outside ${skill}/`);
     }
-    assert.ok(unzip(readFileSync(files[2 + skills.indexOf("cuddler-watermark")])).has("cuddler-watermark/scripts/watermark.sh"));
+    assert.ok(unzip(readFileSync(files[3 + skills.indexOf("cuddler-watermark")])).has("cuddler-watermark/scripts/watermark.sh"));
     const sums = read(out, "SHA256SUMS").trim().split("\n");
-    assert.equal(sums.length, 2 + skills.length);
+    assert.equal(sums.length, 3 + skills.length);
     for (const [i, line] of sums.entries()) {
       const [sha, name] = line.split("  ");
       assert.equal(name, files[i].slice(out.length + 1));
@@ -163,4 +191,10 @@ test("buildAssets stops when the repository doesn't validate", () =>
   withCopy((dir) => {
     writeFileSync(join(dir, "VERSION"), "not-a-version\n");
     assert.throws(() => buildAssets(dir, join(dir, "dist", "release")), /validate\.mjs reports/);
+  }));
+
+test("buildAssets stops when the Claude desktop file doesn't match releases/claude/latest.json", () =>
+  withCopy((dir) => {
+    writeFileSync(join(dir, "skills/cuddler-generate/SKILL.md"), `${read(dir, "skills/cuddler-generate/SKILL.md")}\n`);
+    assert.throws(() => buildAssets(dir, join(dir, "dist", "release")), /releases\/claude\/latest\.json says sha256/);
   }));

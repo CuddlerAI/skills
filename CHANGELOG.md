@@ -4,6 +4,25 @@ All notable changes to the Cuddler skills. The version here, `VERSION` and every
 
 Versions stay at 0.x while the skills are in beta: a minor version may change the hard rules or what the skills expect from the tools, only the latest version gets fixes, and every change that reaches `main` bumps the version. Each version is tagged `v<version>` and published as a GitHub Release with its entry below.
 
+## [0.3.22] — 2026-12-02
+
+More places to install Cuddler: Hermes Agent, Grok Bot, Cursor's local plugins folder and the Claude desktop app from one file, and a prompt any agent can follow. Each host now tells the Cuddler server which app and which plugin version a connection comes from. What the skills do is unchanged.
+
+### Added
+
+- **Hermes Agent.** `hermes plugins install CuddlerAI/skills --enable` installs the five skills as `cuddler:<skill>`: `plugin.yaml`, `__init__.py` (it registers each skill with its description) and `after-install.md` (Hermes shows it after the install). Hermes plugins can't add a server that signs in with OAuth, so one `hermes config set` line adds the Cuddler server from `.mcp.hermes.yaml`. Step by step, with the rules for an agent doing the install: `docs/hermes.md`.
+- **Grok Bot.** `docs/grok-bot.md`: Grok Bot's apps come from the Cursor Marketplace, where Cuddler isn't listed yet, so for now Cuddler is added as a custom connector (Remote HTTPS, with the headers below). It brings the tools; the skills follow once the plugin is in the marketplace.
+- **Claude desktop app from one file.** Each release now carries `cuddler-<version>.plugin` with the five skills and the Cuddler connector, for Customize → Plugins → Add → Upload plugin. `scripts/pack-claude.mjs` builds it with stored entries, so the same files give the same bytes on any machine, and `releases/claude/latest.json` names the current file with its download URL, size and sha256. CI checks that `latest.json` matches the files, and the release workflow refuses to publish a file that doesn't. `docs/claude-desktop.md` covers the install, and how an agent downloads and checks the file.
+- **Cursor without the marketplace.** INSTALL.md: clone the repository into `~/.cursor/plugins/local/cuddler` and reload; Cursor reads the plugin's manifest, skills and MCP configuration from there.
+- **One prompt for any agent.** The README starts with a prompt to paste into an agent: install the plugin if it takes plugins or skills, otherwise add the remote MCP server with OAuth, leave other settings alone, and count the install as done only when `whoami` answers in a new session. `INSTALL_FOR_AGENTS.md` covers every host and ends on that check.
+- `cuddler-setup` knows how to install and sign in on the Claude desktop app, Cursor, Grok Bot and Hermes Agent.
+
+### Changed
+
+- **One MCP configuration per host.** `.mcp.claude.json` (Claude Code), `.mcp.codex.json` (Codex), `.mcp.cursor.json` (Cursor), `.mcp.hermes.yaml` (Hermes Agent), `.mcp.other.json` (other agents) and the server in `openclaw.plugin.json` each send `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` with the host (`claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw` or `other`) and `X-Cuddler-Plugin-Version`. The root `.mcp.json` is gone: Claude Code loads a root `.mcp.json` next to the file its manifest names and keeps the root one, which would hide the host. The headers say nothing about the user; the OpenAI directory package still sends none.
+- `validate.mjs` checks every host configuration, the Hermes adapter and its install commands, `releases/claude/latest.json`, and that every `X-Cuddler-Plugin-Version` in the repository (docs and `claims.json` included) is `VERSION` and every `X-Cuddler-Plugin-Client` is a known host. `bump.mjs` moves those headers and `plugin.yaml`'s version, renders the README blocks again and rewrites `latest.json`.
+- `cuddler-review` and `cuddler-watermark` say "do not install them without asking" about ffmpeg, the same rule in words that Hermes' install scan reads as one.
+
 ## [0.3.21] — 2026-10-16
 
 Listing text. Nothing changes in what the skills do.

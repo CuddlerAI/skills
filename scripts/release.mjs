@@ -5,20 +5,23 @@
 //   node scripts/release.mjs check                       the CHANGELOG entry for VERSION has text (CI runs it on every change)
 //   node scripts/release.mjs notes [<x.y.z>]             prints that entry, for the GitHub Release
 //   node scripts/release.mjs summary [<x.y.z>]           prints its opening paragraph on one line, for ClawHub's changelog
-//   node scripts/release.mjs assets [--out <dir>]        writes the OpenClaw and OpenAI packages and a ZIP per skill, plus SHA256SUMS
+//   node scripts/release.mjs assets [--out <dir>]        writes the Claude desktop file, the OpenClaw and OpenAI packages and a ZIP
+//                                                        per skill, plus SHA256SUMS
 //
-// The version defaults to VERSION. The packages are the same files pack-openclaw.mjs and pack-openai.mjs build, so what a
-// GitHub Release carries is what ClawHub and the OpenAI directory get; like those scripts, `assets` stops when
-// validate.mjs reports an error. The skill ZIPs are for the Claude app's Customize → Skills → Upload; their names carry no
+// The version defaults to VERSION. The packages are the same files pack-claude.mjs, pack-openclaw.mjs and pack-openai.mjs
+// build, so what a GitHub Release carries is what ClawHub and the OpenAI directory get; like those scripts, `assets` stops
+// when validate.mjs reports an error. It also stops when the Claude desktop file it builds doesn't match
+// releases/claude/latest.json, which agents and the Cuddler website read from main to find and check that file. The skill ZIPs are for the Claude app's Customize → Skills → Upload; their names carry no
 // version, so the README can link releases/latest/download/<skill>.zip.
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { buildClaudePlugin } from "./pack-claude.mjs";
 import { packOpenai, zip } from "./pack-openai.mjs";
 import { openclawPackage } from "./pack-openclaw.mjs";
-import { validate } from "./validate.mjs";
+import { CLAUDE_LATEST, validate } from "./validate.mjs";
 
 const REPOSITORY = "https://github.com/CuddlerAI/skills";
 
@@ -68,28 +71,40 @@ export function skillZips(root) {
     });
 }
 
-/** Writes cuddler-<version>-openclaw.zip, cuddler-<version>-openai.zip, a <skill>.zip per skill and SHA256SUMS into `out`. */
+/**
+ * Writes cuddler-<version>-openclaw.zip, cuddler-<version>-openai.zip, cuddler-<version>.plugin, a <skill>.zip per skill and
+ * SHA256SUMS into `out`.
+ */
 export function buildAssets(root, out) {
   const { errors, version } = validate(root);
   if (errors.length) {
     const list = errors.map((e) => `  ${e.file}: ${e.message}`).join("\n");
     throw new Error(`validate.mjs reports ${errors.length} error(s); fix them before releasing:\n${list}`);
   }
+  const claude = buildClaudePlugin(root);
+  const published = JSON.parse(readFileSync(join(root, CLAUDE_LATEST), "utf8"));
+  for (const key of ["version", "fileName", "downloadUrl", "sha256", "sizeBytes"]) {
+    if (published[key] !== claude.latest[key]) {
+      throw new Error(`${CLAUDE_LATEST} says ${key} ${JSON.stringify(published[key])}, but the file built now has ${JSON.stringify(claude.latest[key])}; run \`node scripts/pack-claude.mjs --latest\` and commit it`);
+    }
+  }
   mkdirSync(out, { recursive: true });
   const openclaw = join(out, `cuddler-${version}-openclaw.zip`);
   writeFileSync(openclaw, zip(openclawPackage(root).map(([name, { data, executable }]) => ({ name, data, executable }))));
   const openai = packOpenai(root, join(out, `cuddler-${version}-openai.zip`)).out;
+  const plugin = join(out, claude.latest.fileName);
+  writeFileSync(plugin, claude.data);
   const skills = skillZips(root).map(({ name, data }) => {
     const file = join(out, name);
     writeFileSync(file, data);
     return file;
   });
-  const sums = [openclaw, openai, ...skills].map((file) => {
+  const sums = [openclaw, openai, plugin, ...skills].map((file) => {
     const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
     return `${sha}  ${relative(out, file)}`;
   });
   writeFileSync(join(out, "SHA256SUMS"), `${sums.join("\n")}\n`);
-  return { version, files: [openclaw, openai, ...skills, join(out, "SHA256SUMS")] };
+  return { version, files: [openclaw, openai, plugin, ...skills, join(out, "SHA256SUMS")] };
 }
 
 function main() {

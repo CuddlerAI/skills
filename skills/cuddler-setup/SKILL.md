@@ -34,11 +34,15 @@ Look for the Cuddler tools (`whoami`, `list_models`, `quote_video` …) in your 
 | Agent | Install |
 |---|---|
 | Claude Code | `claude plugin install cuddler --marketplace CuddlerAI/skills` |
+| Claude desktop app | Customize → Plugins → Add → Upload plugin, with the `cuddler-<version>.plugin` file from the latest release of the CuddlerAI/skills repository |
 | Codex app | Plugins → Add → Add a marketplace → Source `CuddlerAI/skills` → Add marketplace; then install Cuddler from the Personal tab |
 | Codex CLI | `codex plugin marketplace add CuddlerAI/skills`, then `codex plugin add cuddler@cuddler` (or `/plugins` inside Codex) |
 | Gemini CLI | `gemini mcp add --transport http cuddler https://mcp.cuddler.ai/mcp` |
 | OpenClaw | `openclaw plugins install clawhub:cuddler` (it brings the skills and the Cuddler MCP server; when the plugin is there but the tools aren't, the user still has to sign in: Step 2) |
-| Cursor and others | Add the MCP server `https://mcp.cuddler.ai/mcp` (Streamable HTTP); https://cuddler.ai/mcp has one-click links |
+| Cursor | Clone the CuddlerAI/skills repository into `~/.cursor/plugins/local/cuddler`, then reload Cursor |
+| Grok Bot | Connect apps → Add a custom connector → Remote HTTPS, server URL `https://mcp.cuddler.ai/mcp` |
+| Hermes Agent | `hermes plugins install CuddlerAI/skills --enable`, then the `hermes config set mcp_servers.cuddler …` line Hermes shows after the install, which adds the Cuddler server |
+| Others | Add the MCP server `https://mcp.cuddler.ai/mcp` (Streamable HTTP); https://cuddler.ai/mcp has one-click links |
 
 You may run an install command for the user when they ask you to; never edit their agent's config files by hand.
 
@@ -47,11 +51,14 @@ You may run an install command for the user when they ask you to; never edit the
 | Agent | Sign in |
 |---|---|
 | Claude Code | `/mcp` → pick the Cuddler server → Authenticate (or `claude mcp login cuddler` for a server added by hand) |
+| Claude desktop app | The Cuddler plugin's connector → Connect |
 | Codex app | Installing the plugin opens the sign-in; if it was missed, Settings → MCP servers → Cuddler → Authenticate |
 | Codex CLI | `codex mcp login cuddler` (within five minutes; `--no-browser` on a remote machine), then check with `/mcp` |
 | Gemini CLI | `/mcp auth cuddler` |
 | Cursor | The MCP settings page → Connect |
-| OpenClaw | Control UI → Plugins → Cuddler → Accounts → Connect. From a terminal: `openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --timeout 240`, then `openclaw mcp login cuddler` (within five minutes). When the browser runs on another machine, the page it lands on can't load: the user copies the `code` value from its address and runs `openclaw mcp login cuddler --code <code>` themselves; never ask for the code in the chat. The tools appear in the next session |
+| Grok Bot | Connect apps → Cuddler → Authenticate |
+| Hermes Agent | `hermes mcp login cuddler` (`--flow device` on a machine without a browser), then `hermes mcp test cuddler`; the tools load in the next session |
+| OpenClaw | Control UI → Plugins → Cuddler → Accounts → Connect. From a terminal: `openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240`, then `openclaw mcp login cuddler` (within five minutes). When the browser runs on another machine, the page it lands on can't load: the user copies the `code` value from its address and runs `openclaw mcp login cuddler --code <code>` themselves; never ask for the code in the chat. The tools appear in the next session |
 
 A Cuddler page opens in the browser. The user signs in and allows the connection. To create images and videos they must allow **spending credits**; it is never pre-selected. If the browser doesn't open, give the user the link the agent printed. Ask them to open it right away: the agent waits for the browser only a few minutes (Codex: five). If the page the browser lands on can't reach `localhost`, that wait is over; start the sign-in again.
 

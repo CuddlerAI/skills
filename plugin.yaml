@@ -1,0 +1,10 @@
+{
+  "name": "cuddler",
+  "version": "0.3.22",
+  "description": "Make AI videos and images on your own Cuddler account from Hermes Agent: sign in once in your browser, see the price before every render, and save the finished file next to your work.",
+  "author": "Cuddler",
+  "homepage": "https://cuddler.ai/mcp",
+  "license": "MIT",
+  "provides_tools": [],
+  "provides_hooks": []
+}

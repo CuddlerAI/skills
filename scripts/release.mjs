@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildClaudePlugin } from "./pack-claude.mjs";
+import { CLAUDE_STABLE_NAME, buildClaudePlugin } from "./pack-claude.mjs";
 import { packOpenai, zip } from "./pack-openai.mjs";
 import { openclawPackage } from "./pack-openclaw.mjs";
 import { CLAUDE_LATEST, validate } from "./validate.mjs";
@@ -72,7 +72,9 @@ export function skillZips(root) {
 }
 
 /**
- * Writes cuddler-<version>-openclaw.zip, cuddler-<version>-openai.zip, cuddler-<version>.plugin, a <skill>.zip per skill and
+ * Writes cuddler-<version>-openclaw.zip, cuddler-<version>-openai.zip, cuddler-<version>.plugin and the same bytes again as
+ * cuddler.plugin (a name without the version, so releases/latest/download/cuddler.plugin always gets the newest), a
+ * <skill>.zip per skill and
  * SHA256SUMS into `out`.
  */
 export function buildAssets(root, out) {
@@ -94,17 +96,19 @@ export function buildAssets(root, out) {
   const openai = packOpenai(root, join(out, `cuddler-${version}-openai.zip`)).out;
   const plugin = join(out, claude.latest.fileName);
   writeFileSync(plugin, claude.data);
+  const latestPlugin = join(out, CLAUDE_STABLE_NAME);
+  writeFileSync(latestPlugin, claude.data);
   const skills = skillZips(root).map(({ name, data }) => {
     const file = join(out, name);
     writeFileSync(file, data);
     return file;
   });
-  const sums = [openclaw, openai, plugin, ...skills].map((file) => {
+  const sums = [openclaw, openai, plugin, latestPlugin, ...skills].map((file) => {
     const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
     return `${sha}  ${relative(out, file)}`;
   });
   writeFileSync(join(out, "SHA256SUMS"), `${sums.join("\n")}\n`);
-  return { version, files: [openclaw, openai, plugin, ...skills, join(out, "SHA256SUMS")] };
+  return { version, files: [openclaw, openai, plugin, latestPlugin, ...skills, join(out, "SHA256SUMS")] };
 }
 
 function main() {

@@ -49,7 +49,7 @@ Restart Claude Code, then type `/mcp`, choose the Cuddler server and sign in.
 Each release carries one file, `cuddler-<version>.plugin`, with the five skills and the Cuddler connector:
 
 1. Settings → Capabilities: turn on **Code execution and file creation**.
-2. Download `cuddler-<version>.plugin` from the [latest release](https://github.com/CuddlerAI/skills/releases/latest).
+2. Download [`cuddler.plugin`](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler.plugin) from the latest release (the same file as `cuddler-<version>.plugin` there).
 3. Customize → Plugins → **Add** → **Upload plugin**, and select the file.
 4. Open the plugin's Cuddler connector, choose **Connect** and sign in to Cuddler in your browser; tick **Spend credits to make images and videos** if Claude should make things.
 

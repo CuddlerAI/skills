@@ -27,6 +27,11 @@ const REPOSITORY = "https://github.com/CuddlerAI/skills";
 export const CLAUDE_PACKAGE_ENTRIES = Object.freeze(["LICENSE", "TRADEMARKS.md", "assets", "skills"]);
 /** The client header value of the Claude desktop package. */
 export const CLAUDE_DESKTOP_CLIENT = "claude_desktop";
+/**
+ * The release also carries the file under this name, so https://github.com/CuddlerAI/skills/releases/latest/download/cuddler.plugin
+ * always downloads the newest one. releases/claude/latest.json names the versioned file.
+ */
+export const CLAUDE_STABLE_NAME = "cuddler.plugin";
 /** What the Claude app accepts on upload. */
 export const CLAUDE_UPLOAD_LIMITS = Object.freeze({ bytes: 200 * 1024 * 1024, entries: 5000 });
 

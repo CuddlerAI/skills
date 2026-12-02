@@ -1,14 +1,14 @@
 # Cuddler in the Claude desktop app, from one file
 
-The Claude desktop app and Cowork install plugins from a file: Customize → Plugins → Add → **Upload plugin**. Each release carries `cuddler-<version>.plugin`, which holds the five Cuddler skills and the Cuddler connector, so one upload replaces adding the connector by hand and uploading five skill ZIPs.
+The Claude desktop app and Cowork install plugins from a file: Customize → Plugins → Add → **Upload plugin**. Each release carries `cuddler-<version>.plugin` (and the same file as `cuddler.plugin`), which holds the five Cuddler skills and the Cuddler connector, so one upload replaces adding the connector by hand and uploading five skill ZIPs.
 
 Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program.
 
 ## Steps
 
 1. **Turn on code execution**: Settings → Capabilities → **Code execution and file creation**. Skills need it.
-2. **Download the file**: `cuddler-<version>.plugin` from the [latest release](https://github.com/CuddlerAI/skills/releases/latest). [`releases/claude/latest.json`](../releases/claude/latest.json) names the current file with its download link, size in bytes and sha256.
-3. **Upload it**: Customize → Plugins → **Add** → **Upload plugin**, and select the file. The plugin shows as **Cuddler** with the version in the file's name.
+2. **Download the file**: [`cuddler.plugin`](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler.plugin) always gets the newest one; the [latest release](https://github.com/CuddlerAI/skills/releases/latest) also has it as `cuddler-<version>.plugin`, the same bytes. [`releases/claude/latest.json`](../releases/claude/latest.json) names the current file with its download link, size in bytes and sha256.
+3. **Upload it**: Customize → Plugins → **Add** → **Upload plugin**, and select the file. The plugin shows as **Cuddler**, at the version `latest.json` names.
 4. **Connect**: open the Cuddler plugin's connector (on the plugin's Connectors tab, or Customize → Connectors → Cuddler) and choose **Connect**. A Cuddler page opens in your browser: sign in, tick **Spend credits to make images and videos** if Claude should make things, and choose **Allow**. On a Team or Enterprise plan, an Owner may have to add the connector for the organization first.
 5. **Check**: start a new chat and ask "Is my Cuddler account connected?" The `cuddler-setup` skill calls `whoami` and tells you your plan, your credits and what your account can make. That answer is the sign that it worked.
 

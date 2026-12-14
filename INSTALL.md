@@ -15,6 +15,7 @@ The skills are then available as:
 - `/cuddler:cuddler-setup`
 - `/cuddler:cuddler-generate`
 - `/cuddler:cuddler-character-clip`
+- `/cuddler:cuddler-product-ads`
 - `/cuddler:cuddler-review`
 - `/cuddler:cuddler-watermark`
 
@@ -24,12 +25,12 @@ Update: in `/plugin`, open the Cuddler marketplace and choose **Enable auto-upda
 
 ## Claude app
 
-The chat in the Claude app (claude.ai and the desktop app) takes Cuddler as a connector plus five uploaded skills. Until Cuddler is listed in Claude's directory, you add both by hand. The README has [the same steps with screenshots](README.md#claude-app).
+The chat in the Claude app (claude.ai and the desktop app) takes Cuddler as a connector plus six uploaded skills. Until Cuddler is listed in Claude's directory, you add both by hand. The README has [the same steps with screenshots](README.md#claude-app).
 
 1. Settings → Capabilities: turn on **Code execution and file creation**. Skills need it.
 2. Customize → Connectors → **+ Add** → **Add custom connector**: name `Cuddler`, URL `https://mcp.cuddler.ai/mcp`, **Continue**, keep the detected options (**Sign in now**, **Use Claude's published identity**, no request headers) and **Add**. Choose **Connect**; in the desktop app, **Continue connecting** if it asks. On Cuddler's page, sign in, tick **Spend credits to make images and videos** if Claude should make things, and **Allow**.
-3. Download the five ZIPs from the [latest release](https://github.com/CuddlerAI/skills/releases/latest): `cuddler-setup.zip`, `cuddler-generate.zip`, `cuddler-character-clip.zip`, `cuddler-review.zip` and `cuddler-watermark.zip`. Each holds one skill folder, the way the Claude app takes it.
-4. Customize → Skills → **+ Add** → **Upload skill**, select all five and choose **Upload 5 skills**.
+3. Download the six ZIPs from the [latest release](https://github.com/CuddlerAI/skills/releases/latest): `cuddler-setup.zip`, `cuddler-generate.zip`, `cuddler-character-clip.zip`, `cuddler-product-ads.zip`, `cuddler-review.zip` and `cuddler-watermark.zip`. Each holds one skill folder, the way the Claude app takes it.
+4. Customize → Skills → **+ Add** → **Upload skill**, select all six and choose **Upload 6 skills**.
 
 The connector's tools ask for your approval before Claude uses them; you can change that per tool on the connector's page. Paid calls are confirmed in the chat: Claude shows the price and waits for your OK.
 
@@ -40,7 +41,7 @@ Update: download the ZIPs from the newest release, upload them and choose **Repl
 Cuddler isn't in the public plugin directory yet, so add its marketplace first. The Codex app (inside the ChatGPT desktop app) and the Codex CLI share it, so this is done once.
 
 1. Open **Plugins**, then **Add → Add a marketplace**. Enter `CuddlerAI/skills` as the **Source**, leave **Git ref** and **Sparse paths** empty, and select **Add marketplace**. From a terminal, `codex plugin marketplace add CuddlerAI/skills` does the same.
-2. Find **Cuddler** on the **Personal** tab, where added marketplaces show, and install it. The four Cuddler skills come with it; there is nothing to add under **Skills**.
+2. Find **Cuddler** on the **Personal** tab, where added marketplaces show, and install it. The six Cuddler skills come with it; there is nothing to add under **Skills**.
 3. Installing opens a Cuddler sign-in page in your browser: sign in, tick **Spend credits** if you want images and videos, and allow it within five minutes. The page may say Cuddler hasn't reviewed the app; that's expected for Codex. Missed it? Settings → MCP servers → Cuddler → Authenticate.
 4. Start a new chat and mention the plugin: `@Cuddler make a 10-second vertical clip of a paper boat in the rain`.
 5. Keep the permission mode on **Ask for approval**. Before a paid render Codex asks to allow `create_image` or `create_video`: choose **Always allow**, so the skill's price question is the only one next time; if Codex asks again later, allow it again. The skills always show the price first and wait for your OK, and Cuddler's server never charges more than the quoted `maxCredits`. With **Full access**, Codex doesn't ask at all, so the price question and that cap are the only checks. When an image or clip is ready, the skill saves it into `./out/`; Codex's sandbox has no network by default, so Codex also asks to allow that download.
@@ -79,7 +80,7 @@ Update (app and CLI): **Upgrade marketplace** next to Cuddler in the app's marke
 
 Needs OpenClaw 2026.9.9 or newer.
 
-1. Install the plugin. It brings the four skills and the Cuddler MCP server, and OpenClaw lists both and asks before it installs:
+1. Install the plugin. It brings the six skills and the Cuddler MCP server, and OpenClaw lists both and asks before it installs:
 
    ```bash
    openclaw plugins install clawhub:cuddler
@@ -95,7 +96,7 @@ Needs OpenClaw 2026.9.9 or newer.
 
    A Cuddler page opens in your browser: sign in, tick **Spend credits** if you want images and videos, and allow it within five minutes. If the browser runs on another machine than OpenClaw (a server, for example), the page it lands on can't load; copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. Check with `openclaw mcp status --verbose`.
 3. Start a new session and ask for what you want, in any chat your OpenClaw answers. Before a paid render the skill posts the price and waits for you to reply proceed. OpenClaw runs Cuddler's tools without asking on its own, so that reply is the go-ahead, and anyone who can message your OpenClaw can ask for a render too: connect Cuddler to an OpenClaw only you talk to, or limit who can use it.
-4. Finished images and clips come back in your chat as attachments. To save files on the machine OpenClaw runs on, that machine needs `curl`, and `ffmpeg` and `ffprobe` for `cuddler-review` and `cuddler-watermark`; with OpenClaw's sandbox on, the sandbox needs network access and those tools too.
+4. Finished images and clips come back in your chat as attachments. To save files on the machine OpenClaw runs on, that machine needs `curl`, and `ffmpeg` and `ffprobe` for `cuddler-product-ads`, `cuddler-review` and `cuddler-watermark` (the first also needs Node 18 or newer and Chrome, Chromium or Edge); with OpenClaw's sandbox on, the sandbox needs network access and those tools too.
 
 Update: `openclaw plugins update cuddler`. Remove: `openclaw plugins uninstall cuddler`.
 

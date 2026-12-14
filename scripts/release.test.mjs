@@ -132,7 +132,7 @@ test("buildAssets writes both packages, a ZIP per skill and their checksums", ()
   withCopy((dir) => {
     const out = join(dir, "dist", "release");
     const { version, files } = buildAssets(dir, out);
-    const skills = ["cuddler-character-clip", "cuddler-generate", "cuddler-review", "cuddler-setup", "cuddler-watermark"];
+    const skills = ["cuddler-character-clip", "cuddler-generate", "cuddler-product-ads", "cuddler-review", "cuddler-setup", "cuddler-watermark"];
     assert.deepEqual(
       files.map((f) => f.slice(out.length + 1)),
       [`cuddler-${version}-openclaw.zip`, `cuddler-${version}-openai.zip`, ...skills.map((s) => `${s}.zip`), "SHA256SUMS"],

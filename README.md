@@ -17,14 +17,15 @@ Skills and a plugin for coding agents and for OpenClaw. Install them, connect yo
 | [`cuddler-setup`](skills/cuddler-setup/SKILL.md) | "Connect my Cuddler account" — install, sign in, see your plan, credits and what your account can make |
 | [`cuddler-generate`](skills/cuddler-generate/SKILL.md) | "Make a 10-second vertical clip of a paper boat in the rain" — videos and images, priced before anything is spent |
 | [`cuddler-character-clip`](skills/cuddler-character-clip/SKILL.md) | "Turn my character into a 15-second clip" — one of your own Cuddler characters talking to the viewer |
+| [`cuddler-product-ads`](skills/cuddler-product-ads/SKILL.md) | "Make a batch of ads for my product, here is the page and a photo": proven claims only, two sample pictures before the rest, then every size, short films and an overview sheet |
 | [`cuddler-review`](skills/cuddler-review/SKILL.md) | "Review ./clip.mp4 before I post it" — a local ffmpeg check with a pass, fix or reject verdict |
 | [`cuddler-watermark`](skills/cuddler-watermark/SKILL.md) | "Add the Cuddler watermark to ./my-cut.mp4" — the app's corner mark, stamped locally with ffmpeg |
 
 ## What you need
 
 - A Cuddler account on a paid plan (Lite, Pro or Ultra), or in Cuddler's Creator Partnership Program. You sign in once in your browser, and the setup skill tells you what your plan can make.
-- `curl`, which the skills use to save finished files; `ffmpeg` and `ffprobe` only for `cuddler-review` and `cuddler-watermark`.
-- Room in your project: finished files go to `./out/` (character clips to `./cc/`, reviewed clips to `./clips/` and `<clip>.review/`). Add those folders to your `.gitignore` if the project is a repository.
+- `curl`, which the skills use to save finished files; `ffmpeg` and `ffprobe` only for `cuddler-product-ads`, `cuddler-review` and `cuddler-watermark`. `cuddler-product-ads` also needs Node 18 or newer, and Chrome, Chromium or Edge to draw the text.
+- Room in your project: finished files go to `./out/` (ad batches to `./out/ads/`, character clips to `./cc/`, reviewed clips to `./clips/` and `<clip>.review/`). Add those folders to your `.gitignore` if the project is a repository.
 
 ## Install
 
@@ -40,12 +41,12 @@ Restart Claude Code, then type `/mcp`, choose the Cuddler server and sign in.
 
 ### Claude app
 
-In the Claude app's chat (claude.ai and the desktop app), Cuddler is a connector plus five skills you upload. Until Cuddler is listed in Claude's directory, add them by hand:
+In the Claude app's chat (claude.ai and the desktop app), Cuddler is a connector plus six skills you upload. Until Cuddler is listed in Claude's directory, add them by hand:
 
 1. **Turn on code execution**: Settings → Capabilities → **Code execution and file creation**. Skills need it.
 2. **Add the connector**: Customize → Connectors → **+ Add** → **Add custom connector**. Name it `Cuddler`, set the URL to `https://mcp.cuddler.ai/mcp`, choose **Continue**, keep the detected sign-in options and choose **Add**. Then choose **Connect**, sign in to Cuddler in your browser, tick **Spend credits to make images and videos** and choose **Allow**.
-3. **Download the five skills** from the latest release: [cuddler-setup](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-setup.zip), [cuddler-generate](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-generate.zip), [cuddler-character-clip](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-character-clip.zip), [cuddler-review](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-review.zip), [cuddler-watermark](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-watermark.zip).
-4. **Upload them**: Customize → Skills → **+ Add** → **Upload skill**, select all five ZIPs and choose **Upload 5 skills**. Each skill is on as soon as it's added.
+3. **Download the six skills** from the latest release: [cuddler-setup](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-setup.zip), [cuddler-generate](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-generate.zip), [cuddler-character-clip](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-character-clip.zip), [cuddler-product-ads](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-product-ads.zip), [cuddler-review](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-review.zip), [cuddler-watermark](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-watermark.zip).
+4. **Upload them**: Customize → Skills → **+ Add** → **Upload skill**, select all six ZIPs and choose **Upload 6 skills**. Each skill is on as soon as it's added.
 
 Then ask in a new chat: "Is my Cuddler account connected?"
 
@@ -72,7 +73,7 @@ After **Connect**, the desktop app may first ask "Finish connecting a connector?
 
 ![The Add menu on the Skills page, with Upload skill](docs/images/claude-app/skills-add-menu.png)
 
-Select all five ZIPs at once:
+Select all six ZIPs at once (the picture is older and shows five):
 
 ![Upload skills with the five Cuddler ZIPs selected](docs/images/claude-app/skills-upload.png)
 
@@ -117,7 +118,7 @@ Then add the Cuddler MCP server to your agent; the Cuddler assistants page below
 Each change to the skills ships as a new version, with its notes on the Releases page. The Cuddler MCP server updates on its own; the skills update like this:
 
 - **Claude Code**: in `/plugin`, open the Cuddler marketplace and choose **Enable auto-update**. By hand: `/plugin marketplace update cuddler`.
-- **Claude app**: download the five ZIPs again, upload them and choose **Replace** for each skill.
+- **Claude app**: download the six ZIPs again, upload them and choose **Replace** for each skill.
 - **Codex**: **Upgrade marketplace** next to Cuddler in the app, or `codex plugin marketplace upgrade cuddler`.
 - **OpenClaw**: `openclaw plugins update cuddler`.
 - **Cursor, Gemini CLI and other agents**: `npx skills update`.

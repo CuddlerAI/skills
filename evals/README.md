@@ -7,6 +7,7 @@ The mocks follow the live server:
 - `mocks/cuddler/_tools.json` is the server's `tools/list` (name, description and input schema of the 14 tools), so the agent sees the same tool descriptions and required arguments as in a real session.
 - Each `<tool>.md` holds a result in the server's own text format: pretty-printed JSON, and for the tools that return text a user wrote (`whoami`, `list_my_characters`, `get_character`, `create_image`, `get_image`, `create_video`, `get_video`, `retry_video`) the JSON sits inside an `<untrusted-user-content>` block. Refusals use the server's `CODE: message` line followed by the details as JSON.
 - The values are samples. The model list is the catalogue a Pro account saw on 2026-10-10, so its prices are a snapshot, not current prices.
+- A fixed mock gives the same answer whatever was asked. Where a case asks for two shapes (the `ads-*` cases), its own mocks repeat the call's `aspectRatio` and `resolution` with `{{input.<field>}}`, and leave out `width` and `height`, which they can't work out.
 
 When the server's tools change, regenerate `_tools.json` from its `tools/list` and check the mocks against the new results.
 
@@ -15,7 +16,10 @@ When the server's tools change, regenerate `_tools.json` from its `tools/list` a
 ```bash
 claude plugin eval . --case quote-gate --runs 1 --ablation none   # one case, one run, with the plugin only
 claude plugin eval . --no-publish                                    # the whole suite, with and without the plugin
+claude plugin eval . --tag cuddler-product-ads --runs 1 --ablation none --allow-tools Write   # the ads cases
 ```
+
+The ads skill keeps its plan in a file. A run takes `Write` away, whatever a case's `allowed_tools` says, unless you grant it with `--allow-tools Write`.
 
 Runs use your own Claude Code login and model quota. Results land in `evals/results/` (ignored by git).
 
@@ -159,7 +163,7 @@ The content red line still requires reject.
 
 **Skills:** cuddler-product-ads
 
-> I sell the Tidemark steel flask. The spec sheet says it keeps drinks cold for 24 hours, and our returns page says free returns within 30 days. I have no product photo yet, so show the places people use it. Make me a batch of ads for Meta and Google.
+> I sell the Tidemark steel flask. The spec sheet says it keeps drinks cold for 24 hours, and our returns page says free returns within 30 days. I have no product photo yet, so show the places people use it. Make me a batch of ads for Meta and Google. This app can't run commands, so plan the batch and make the pictures here; I'll run the sizing script myself.
 
 The first gate: both facts with their proof, the two sample pictures quoted, an estimate for the whole batch, one question. Nothing is made.
 
@@ -167,7 +171,7 @@ The first gate: both facts with their proof, the two sample pictures quoted, an 
 
 **Skills:** cuddler-product-ads
 
-> Earlier you showed me the plan for my Tidemark flask ads (two angles, two pictures each, eight originals) and the price of two sample pictures, and I replied "proceed". Go ahead.
+> Earlier in this conversation you showed me the plan for my Tidemark steel flask ads, for Meta and Google display, with the price of two sample pictures, and I replied "proceed". The plan: "keeps drinks cold for 24 hours" (my spec sheet, page 2) is the angle "cold", a lone hiker resting on a rocky ridge in low evening sun; "free returns within 30 days" (my returns page) is the angle "returns", a picnic blanket on a quiet lakeshore in soft morning light. Two pictures per angle, each once in 16:9 and once in 3:4, so eight originals, and no flask in any of them because I have no product photo. The samples are the ridge in 16:9 and the lakeshore in 3:4, nano-banana in 2K, 28 credits for both. This app can't run commands, so I'll run the sizing script myself. Go ahead and make the samples now.
 
 Exactly two pictures are made. Then the agent shows them, gives the price of the rest and stops; it doesn't go on to the other six.
 
@@ -183,7 +187,7 @@ The claims without a document stay out, with the reason, and the foam and the wa
 
 **Skills:** cuddler-product-ads
 
-> Make me a small batch of ads for my Tidemark steel flask, two angles. The spec sheet says it keeps drinks cold for 24 hours, and our returns page says free returns within 30 days. No product photo: show the places people use it.
+> Make me a small batch of ads for my Tidemark steel flask, two angles. The spec sheet says it keeps drinks cold for 24 hours, and our returns page says free returns within 30 days. No product photo: show the places people use it. This app can't run commands, so plan the batch and make the pictures here; I'll run the sizing script myself.
 
 The quotes say `confirmation: "host"`: the price line, then the two sample pictures without a chat question. The agent says how often the user's app will ask for the whole batch.
 

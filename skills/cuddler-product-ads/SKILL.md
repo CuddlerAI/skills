@@ -53,7 +53,7 @@ Make the batch folder, `./out/ads/<batch>/` unless the user names another, and w
 node <skill-dir>/scripts/ads.mjs check ./out/ads/<batch>
 ```
 
-`check` refuses a number or a strong word that no cited fact contains, copy over a platform's limit, an offer that has ended, a brand name in a prompt, a caption nobody has time to read, and shots that don't add up. Fix the copy, not the fact, and keep to the fact's own words: if it doesn't say "free", the ad doesn't either.
+`check` refuses a number or a strong word that no cited fact contains, copy over a platform's limit, an offer that has ended, a brand name in a prompt, a caption nobody has time to read, and shots that don't add up. Fix the copy, not the fact, and keep to the fact's own words: if it doesn't say "free", the ad doesn't either, and "cold" doesn't become "ice". `check` can't see that kind of drift: read every line, hooks and captions too, against its fact.
 
 ## Step 3 — Price the batch, gate the samples
 

@@ -8,14 +8,14 @@
 | A spec sheet, test report or certificate, with the page | A model's answer, yours included |
 | "Told by the founder, 3 March", for things only they know (how it is made, where it ships) | The same, for a health result, a ranking or a comparison |
 
-Write a fact as the proof says it, limits included: "up to 40 hours at half volume" does not become "40 hours". Copy may say less than the fact, never more. `check` compares numbers and strong words only, so read each line against its fact yourself. A picture is a claim too: don't show a waterproof bag if nobody says it is waterproof.
+Write a fact as the proof says it, limits included: "up to 40 hours at half volume" does not become "40 hours", "keeps drinks cold" does not become "still ice", and "water-resistant" does not become "waterproof". Copy may say less than the fact, never more. `check` compares numbers and strong words only, so read each line against its fact yourself. A picture is a claim too: don't show a waterproof bag if nobody says it is waterproof.
 
 ## Angles
 
 An angle is one fact, one buyer and one thing to show. Good ones come from:
 
 - the thing the product does that its buyer does by hand now;
-- a number from the spec sheet, shown as a moment ("ice still in it at sunset" for a flask that keeps cold for a day);
+- a number from the spec sheet, shown as a moment ("still cold at sunset" for a flask that keeps drinks cold for a day);
 - what is in the box, the size next to a hand, the parts up close;
 - a price, a bundle, delivery or returns, as they stand on the page today;
 - one use in one real place, for one kind of buyer.
@@ -65,15 +65,15 @@ Paths are relative to the batch folder.
       "facts": ["F1"],
       "copy": {
         "headlines": ["Cold for 24 hours"],
-        "descriptions": ["Fill it with ice in the morning. It keeps drinks cold for 24 hours."],
-        "primary_text": "Ice in the morning, ice at sunset. Tidemark keeps drinks cold for 24 hours."
+        "descriptions": ["Fill it in the morning. It keeps drinks cold for 24 hours."],
+        "primary_text": "Cold in the morning, cold at sunset. Tidemark keeps drinks cold for 24 hours."
       },
       "pictures": [
         { "id": "dune", "originals": ["dune-wide-a", "dune-tall-a"], "title": "Cold for 24 hours", "line": "The Tidemark flask" }
       ],
       "films": [
         {
-          "id": "cold-film", "seconds": 15, "hook": "Noon. Still ice.", "sound": "clips",
+          "id": "cold-film", "seconds": 15, "hook": "Noon. Still cold.", "sound": "clips",
           "shots": [
             { "originals": ["pour-tall-a"], "from": 0.5, "seconds": 4 },
             { "originals": ["dune-wide-a", "dune-tall-a"], "seconds": 3.5, "move": "in", "caption": "Cold for 24 hours" },

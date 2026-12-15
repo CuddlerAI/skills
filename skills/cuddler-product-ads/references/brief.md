@@ -8,7 +8,7 @@
 | A spec sheet, test report or certificate, with the page | A model's answer, yours included |
 | "Told by the founder, 3 March", for things only they know (how it is made, where it ships) | The same, for a health result, a ranking or a comparison |
 
-Write a fact as the proof says it, limits included: "up to 40 hours at half volume" does not become "40 hours", "keeps drinks cold" does not become "still ice", and "water-resistant" does not become "waterproof". Copy may say less than the fact, never more. `check` compares numbers and strong words only, so read each line against its fact yourself. A picture is a claim too: don't show a waterproof bag if nobody says it is waterproof.
+Write a fact as the proof says it, limits included: "up to 40 hours at half volume" does not become "40 hours", "keeps drinks cold" does not become "still ice", "water-resistant" does not become "waterproof", and "free returns within 30 days" does not become "try it for 30 days" (a used one may not be taken back). Copy may say less than the fact, never more. `check` compares numbers and strong words only, so read each line against its fact yourself. A picture is a claim too: don't show a waterproof bag if nobody says it is waterproof.
 
 ## Angles
 

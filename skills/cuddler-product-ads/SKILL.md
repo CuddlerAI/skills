@@ -64,7 +64,7 @@ Be here within five minutes of the request (Hard rule 3). Facts, angles and two 
 - Write the **two sample prompts only**, following [references/pictures.md](references/pictures.md): one `16:9` and one `3:4`, from two different angles, and one of them the hardest picture of the batch (the product in someone's hand, its label, the odd angle). The other prompts wait until the direction is agreed.
 - `quote_image` for both. The batch estimate is that price times the number of originals, plus room for retakes: expect about one original in six to need another take. Add the film's clips from the prices in `list_models` (Step 6 quotes them and asks again).
 
-Gate (Hard rule 2), with the plan in a few lines above it: the facts you will use and the ones you left out, the angles, what will be made and in which sizes. For example: `Two sample pictures cost N credits on <account.name>'s Cuddler. The whole batch would be about M: the other pictures, then the film's clips, and I'll ask before each — reply proceed`. If M is more than the balance in `whoami`, say so now and offer a smaller batch. With `confirmation: "host"` the user's app asks before **every** picture: say how many times that will be for the whole batch.
+Gate (Hard rule 2), with the plan in a few lines above it: the facts you will use and the ones you left out, the angles, what will be made and in which sizes. The price is the only thing you ask about: a page number or an address still missing from a proof waits for the hand-over. For example: `Two sample pictures cost N credits on <account.name>'s Cuddler. The whole batch would be about M: the other pictures, then the film's clips, and I'll ask before each — reply proceed`. If M is more than the balance in `whoami`, say so now and offer a smaller batch. With `confirmation: "host"` the user's app asks before **every** picture: say how many times that will be for the whole batch.
 
 ## Step 4 — Two samples, then stop
 
@@ -114,7 +114,7 @@ node <skill-dir>/scripts/ads.mjs sheet ./out/ads/<batch>
 
 `manifest.csv` has one row per file: angle, fact, proof, text, size, originals, prompts and notes. `overview.html` and `overview.jpg` show everything on one page. Open `overview.jpg` yourself before you send it.
 
-Reply with the folder, what was made, the credits used against the quote, what you rejected and why, and every claim you left out. Then give the user the list "A person checks" from [references/sizes-and-checks.md](references/sizes-and-checks.md). Say plainly that you can't hear the films and that nobody has approved anything: every file stays a draft until a person has looked at it and listened to it. Uploading and spending on ads is theirs.
+Reply with the folder, what was made, the credits used against the quote, what you rejected and why, every claim you left out, and every proof that still lacks its page or address. Then give the user the list "A person checks" from [references/sizes-and-checks.md](references/sizes-and-checks.md). Say plainly that you can't hear the films and that nobody has approved anything: every file stays a draft until a person has looked at it and listened to it. Uploading and spending on ads is theirs.
 
 ## When things go wrong
 

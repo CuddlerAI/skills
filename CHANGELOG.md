@@ -4,6 +4,20 @@ All notable changes to the Cuddler skills. The version here, `VERSION` and every
 
 Versions stay at 0.x while the skills are in beta: a minor version may change the hard rules or what the skills expect from the tools, only the latest version gets fixes, and every change that reaches `main` bumps the version. Each version is tagged `v<version>` and published as a GitHub Release with its entry below.
 
+## [0.3.22] — 2026-12-14
+
+A sixth skill: a batch of ads for your own product.
+
+### Added
+
+- **`cuddler-product-ads`.** From a product page, photos or a spec sheet to a folder of ads. Every claim is written down with the place it can be checked, and one without proof stays out. The batch is priced first, two sample pictures come before the rest, and each picture has its own quote and idempotency key, so a broken session picks up where it stopped without paying twice.
+- **`scripts/ads.mjs`** in that skill does everything that costs no credits, on the user's computer: it checks the copy against the facts and the platforms' limits, cuts each picture to every size with and without text, puts 15-second films together with a hook, captions, an end card and even loudness, and writes a manifest and one overview sheet. It needs Node 18 or newer, ffmpeg, and Chrome, Chromium or Edge to draw the text.
+- Four eval cases for the skill, tests for the script, and a CI job that renders a small batch on Linux.
+
+### Changed
+
+- The README, INSTALL.md, the ClawHub page and the listings name six skills. Two places in INSTALL.md and one on the ClawHub page still said four.
+
 ## [0.3.21] — 2026-10-16
 
 Listing text. Nothing changes in what the skills do.

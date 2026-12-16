@@ -1,4 +1,4 @@
-// Tests for validate.mjs and claims.mjs (and smoke tests for skills/cuddler-review/scripts/contact-sheet.sh and skills/cuddler-watermark/scripts/watermark.sh).
+// Tests for validate.mjs and claims.mjs (and smoke tests for the scripts in cuddler-review, cuddler-watermark and cuddler-product-ads).
 //   node --test scripts/validate.test.mjs
 // Every red fixture copies the repository to a temp directory, breaks one thing, and expects the matching error.
 
@@ -17,7 +17,7 @@ import { wordingProblems } from "./public-wording.mjs";
 import { githubSlug, parseFrontmatter, validate } from "./validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SKILLS = ["cuddler-setup", "cuddler-generate", "cuddler-character-clip", "cuddler-review", "cuddler-watermark"];
+const SKILLS = ["cuddler-setup", "cuddler-generate", "cuddler-character-clip", "cuddler-product-ads", "cuddler-review", "cuddler-watermark"];
 
 function copyRepo(dir) {
   cpSync(ROOT, dir, {
@@ -563,5 +563,167 @@ test(
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  },
+);
+
+// ── skills/cuddler-product-ads/scripts/ads.mjs ───────────────────────────────
+
+const ADS = join(ROOT, "skills/cuddler-product-ads/scripts/ads.mjs");
+const ads = (args, env = {}) => spawnSync(process.execPath, [ADS, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
+
+function withBatch(batch, run) {
+  const dir = mkdtempSync(join(tmpdir(), "cuddler-ads-test-"));
+  const write = (next) => writeFileSync(join(dir, "batch.json"), JSON.stringify(next));
+  try {
+    write(batch);
+    return run(dir, write);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("ads.mjs check accepts the example in brief.md", () => {
+  const brief = readFileSync(join(ROOT, "skills/cuddler-product-ads/references/brief.md"), "utf8");
+  const example = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(brief)[1]);
+  // The example's pictures don't exist here, and its offer has an end date.
+  for (const original of example.originals) original.status = "planned";
+  for (const fact of example.facts) if (fact.until) fact.until = "2999-12-31";
+  withBatch(example, (dir) => {
+    const run = ads(["check", dir]);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /4 to make/);
+  });
+});
+
+test("ads.mjs check refuses what can't be proved or won't fit", () => {
+  const batch = (over = {}) => ({
+    brand: { name: "Tidemark" },
+    facts: [{ id: "F1", text: "Keeps drinks cold for 24 hours", proof: "Spec sheet", ...over.fact }],
+    originals: [{ id: "a", prompt: "A steel flask on a stone", key: "ads-test-a", ...over.original }, { id: "b", prompt: "The same", key: "ads-test-b" }],
+    angles: [{ id: "cold", facts: ["F1"], copy: { headlines: ["Cold for 24 hours"], ...over.copy }, pictures: [{ id: "p", originals: ["a", "b"], title: "Cold for 24 hours", ...over.picture }], films: over.film ? [{ id: "f", seconds: 6, ...over.film }] : [] }],
+  });
+  const refused = (over, pattern) =>
+    withBatch(batch(over), (dir) => {
+      const run = ads(["check", dir]);
+      assert.equal(run.status, 4, `${JSON.stringify(over)} passed`);
+      assert.match(run.stdout, pattern);
+      assert.equal(ads(["pictures", dir]).status, 4, "nothing is rendered while check fails");
+    });
+  withBatch(batch(), (dir) => assert.equal(ads(["check", dir]).status, 0));
+  // "nine" in the proof covers "9" in the copy.
+  withBatch(batch({ fact: { text: "Comes with nine lids, cold for 24 hours" }, copy: { headlines: ["9 lids in the box"] } }), (dir) => assert.equal(ads(["check", dir]).status, 0));
+  refused({ original: { status: "rejected" } }, /"a" is rejected/);
+  refused({ copy: { headlines: ["Cold for 48 hours"] } }, /"48" is in no fact/);
+  refused({ copy: { headlines: ["The best flask"] } }, /"best" needs a fact/);
+  refused({ copy: { descriptions: ["Clinically proven"] } }, /"proven" needs a fact/);
+  refused({ picture: { title: "全网第一" } }, /"第一" needs a fact/);
+  refused({ copy: { headlines: ["保冷 24 小时的不锈钢保温杯轻巧好带"] } }, /of 30 characters/);
+  refused({ fact: { proof: "" } }, /no proof/);
+  refused({ fact: { until: "2020-01-01" } }, /ended on 2020-01-01/);
+  refused({ original: { prompt: "A Tidemark flask on a stone" } }, /names the brand/);
+  refused({ original: { key: "ads-test-b" } }, /share the key/);
+  refused({ original: { status: "made", file: "https://example.com/a.png" } }, /not a local file/);
+  refused({ film: { shots: [{ originals: ["a"], seconds: 4 }], end: { seconds: 1 } } }, /add up to 5 s, not 6 s/);
+  refused({ film: { hook: "Still ice", shots: [{ originals: ["a"], seconds: 3, caption: "Cold for 24 hours" }, { originals: ["b"], seconds: 3 }] } }, /too short to read/);
+  assert.equal(ads([]).status, 2);
+  assert.equal(ads(["check", "/nowhere"]).status, 2);
+});
+
+const hasBrowser = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].some((p) => p && existsSync(p))
+  || ["google-chrome", "chromium", "chromium-browser"].some((bin) => spawnSync(bin, ["--version"], { stdio: "ignore" }).status === 0);
+
+test(
+  "ads.mjs renders pictures, a film and the overview",
+  { skip: (hasFfmpeg && hasBrowser) || process.env.REQUIRE_FFMPEG ? false : "ffmpeg or a browser is not installed" },
+  () => {
+    const batch = {
+      name: "=Test batch",
+      brand: { name: "Tidemark", panel: "#102030", accent: "#ffb86b" },
+      picture_sizes: ["1200x628", "1080x1920"],
+      film_sizes: ["1080x1080", "1080x1920"],
+      facts: [{ id: "F1", text: "Keeps drinks cold for 24 hours", proof: "Spec sheet, page 2" }],
+      originals: [
+        { id: "wide", file: "raw/wide.png", status: "made", cuddler_id: "img_1" },
+        { id: "tall", file: "raw/tall.png", status: "made" },
+        { id: "clip", file: "raw/clip.mp4", status: "made" },
+        { id: "marked", file: "raw/marked.mp4", status: "made", marked: true },
+      ],
+      angles: [{
+        id: "cold", facts: ["F1"], copy: { headlines: ["Cold for 24 hours"] },
+        pictures: [{ id: "stone", originals: ["wide", "tall"], title: "Cold for 24 hours", line: "The steel flask" }],
+        films: [{
+          id: "film", seconds: 8, hook: "Still ice",
+          shots: [{ originals: ["clip"], seconds: 3 }, { originals: ["marked"], seconds: 2, caption: "24 hours" }, { originals: ["wide", "tall"], seconds: 1.5 }],
+          end: { seconds: 1.5, title: "Tidemark", button: "See it" },
+        }],
+      }],
+    };
+    withBatch(batch, (dir, write) => {
+      mkdirSync(join(dir, "raw"));
+      const make = (...args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+      make("-f", "lavfi", "-i", "color=c=0x804020:s=1600x900", "-frames:v", "1", join(dir, "raw/wide.png"));
+      make("-f", "lavfi", "-i", "color=c=0x804020:s=1200x1600", "-frames:v", "1", join(dir, "raw/tall.png"));
+      make("-f", "lavfi", "-i", "color=c=0x804020:s=720x1280:r=24:d=4", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", join(dir, "raw/clip.mp4"));
+      // A white block in the top-right corner stands for the mark: it has to come through whole.
+      make("-f", "lavfi", "-i", "color=c=0x804020:s=1280x720:r=24:d=4", "-vf", "drawbox=x=1080:y=20:w=180:h=40:color=white:t=fill", "-c:v", "libx264", "-pix_fmt", "yuv420p", join(dir, "raw/marked.mp4"));
+      const run = (...args) => {
+        const result = ads([...args.slice(0, 1), dir, ...args.slice(1)]);
+        assert.equal(result.status, 0, `${args[0]}: ${result.stdout}${result.stderr}`);
+        return result.stdout;
+      };
+      /** Darkest and brightest luma in one region of a picture or of one moment of a film. */
+      const luma = (file, crop, at) => {
+        const out = execFileSync("ffmpeg", ["-v", "error", ...(at ? ["-ss", String(at)] : []), "-i", join(dir, file), "-frames:v", "1", "-vf", `crop=${crop},signalstats,metadata=print:file=-`, "-f", "null", "-"], { encoding: "utf8" });
+        return { min: Number(/YMIN=([0-9.]+)/.exec(out)[1]), max: Number(/YMAX=([0-9.]+)/.exec(out)[1]) };
+      };
+      const stream = (file, entries, kind = "v:0") => execFileSync("ffprobe", ["-v", "error", "-select_streams", kind, "-show_entries", `stream=${entries}`, "-of", "csv=p=0", join(dir, file)], { encoding: "utf8" }).trim();
+
+      // The samples are shown while the other shape, and the rest of the batch, isn't made yet.
+      batch.originals[1].status = "planned";
+      batch.angles[0].pictures.push({ id: "later", originals: ["tall"], title: "Later" });
+      write(batch);
+      assert.match(run("pictures"), /later: skipped/);
+      assert.ok(existsSync(join(dir, "copy/stone-1080x1920.jpg")) && !existsSync(join(dir, "copy/later-1080x1920.jpg")));
+      batch.originals[1].status = "made";
+      batch.angles[0].pictures.pop();
+      write(batch);
+      run("pictures");
+      assert.equal(stream("clean/stone-1200x628.jpg", "width,height"), "1200,628");
+      assert.equal(stream("copy/stone-1080x1920.jpg", "width,height"), "1080,1920");
+      assert.ok(luma("copy/stone-1200x628.jpg", "500:400:0:100").max > 200, "the words are on the plate");
+      assert.ok(luma("clean/stone-1200x628.jpg", "500:400:0:100").max < 140, "the clean layer has no words");
+      assert.ok(luma("copy/stone-1200x628.jpg", "600:400:560:20").max < 140, "no words lie on the picture");
+      assert.ok(luma("copy/stone-1080x1920.jpg", "1080:260:0:0").max < 140, "the top of a story stays free");
+      assert.ok(luma("copy/stone-1080x1920.jpg", "1080:660:0:1260").max < 140, "the bottom of a story stays free");
+
+      run("films");
+      for (const size of ["1080x1080", "1080x1920"]) {
+        const file = `films/film-${size}.mp4`;
+        assert.equal(stream(file, "codec_name,width,height,r_frame_rate,nb_frames"), `h264,${size.replace("x", ",")},30000/1001,240`);
+        assert.equal(stream(file, "codec_name", "a:0"), "aac");
+        assert.ok(luma(file, "900:200:60:340", 1).max > 200 || luma(file, "900:200:60:60", 1).max > 200, "the hook is up in the first seconds");
+        const sound = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", join(dir, file), "-af", "ebur128", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+        const lufs = Number(/Integrated loudness:\s+I:\s+(-?[\d.]+)/.exec(sound)[1]);
+        assert.ok(Math.abs(lufs + 14) <= 1, `${size} is at ${lufs} LUFS`);
+      }
+      // 1280 px wide into 1080: the mark's right end sits 20 px × 0.84 from the edge of a clip that is shown whole.
+      assert.ok(luma("films/film-1080x1080.mp4", "130:20:925:249", 4).min > 200, "the corner mark is whole");
+
+      const report = () => JSON.parse(readFileSync(join(dir, "report.json"), "utf8")).length;
+      assert.equal(report(), 6);
+      run("pictures", "--only", "stone");
+      assert.equal(report(), 6, "rendering one item again keeps the others");
+      run("sheet");
+      const csv = readFileSync(join(dir, "manifest.csv"), "utf8").trim().split("\r\n");
+      assert.equal(csv.length, 7);
+      assert.match(csv[1], /"draft","Keeps drinks cold for 24 hours","Spec sheet, page 2"/);
+      assert.ok(existsSync(join(dir, "overview.html")) && statSync(join(dir, "overview.jpg")).size > 10_000);
+
+      batch.angles[0].pictures[0].title = "Cold for 24 hours ".repeat(30);
+      write(batch);
+      const long = ads(["pictures", dir]);
+      assert.equal(long.status, 4);
+      assert.match(long.stderr, /doesn't fit/);
+    });
   },
 );

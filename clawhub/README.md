@@ -9,6 +9,7 @@ Make AI videos and images on your own Cuddler account from OpenClaw. Ask in any 
 | `cuddler-setup` | "Connect my Cuddler account": sign in, see your plan, your credits and what your account can make |
 | `cuddler-generate` | "Make a 10-second vertical clip of a paper boat in the rain": videos and images, priced before anything is spent |
 | `cuddler-character-clip` | "Turn my character into a 15-second clip": one of your own Cuddler characters talking to the viewer |
+| `cuddler-product-ads` | "Make a batch of ads for my product": proven claims only, two sample pictures before the rest, then every size, short films and an overview sheet |
 | `cuddler-review` | "Review this clip before I post it": a local ffmpeg check with a pass, fix or reject verdict |
 | `cuddler-watermark` | "Add the Cuddler watermark to this video": the app's corner mark, stamped locally with ffmpeg |
 
@@ -22,7 +23,7 @@ openclaw mcp login cuddler
 ```
 <!-- /claims:install.openclaw -->
 
-The first command installs the four skills and the Cuddler MCP server. The other two sign you in from a terminal. In the Control UI you can skip them: open **Plugins → Cuddler → Accounts** and choose **Connect**.
+The first command installs the six skills and the Cuddler MCP server. The other two sign you in from a terminal. In the Control UI you can skip them: open **Plugins → Cuddler → Accounts** and choose **Connect**.
 
 Either way a Cuddler page opens in your browser. Sign in, allow the connection and tick **Spend credits** if you want to make images and videos; it is never pre-selected. If your browser runs on another machine than OpenClaw, the page it lands on can't load: copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. The Cuddler tools appear in your next session.
 
@@ -30,7 +31,7 @@ Either way a Cuddler page opens in your browser. Sign in, allow the connection a
 
 - OpenClaw 2026.9.9 or newer.
 - A Cuddler account on a paid plan (Lite, Pro or Ultra), or in Cuddler's Creator Partnership Program. The setup skill tells you what your plan can make.
-- For `cuddler-review` and `cuddler-watermark`: `curl`, `ffmpeg` and `ffprobe` on the machine OpenClaw runs on (and network access in OpenClaw's sandbox, if you turn it on). Finished images and clips come back in your chat without them.
+- For `cuddler-product-ads`, `cuddler-review` and `cuddler-watermark`: `curl`, `ffmpeg` and `ffprobe` on the machine OpenClaw runs on; `cuddler-product-ads` also needs Node 18 or newer and Chrome, Chromium or Edge (and network access in OpenClaw's sandbox, if you turn it on). Finished images and clips come back in your chat without them.
 
 ## Credits
 

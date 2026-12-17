@@ -119,7 +119,15 @@ Restart Cursor (or run **Developer: Reload Window**), then choose **Connect** on
 
 ### Grok Bot
 
-Grok Bot uses the Cursor Marketplace, where Cuddler isn't listed yet. Until it is, add Cuddler as a custom connector: **Connect apps** → **Add a custom connector**, type **Remote HTTPS**, server URL `https://mcp.cuddler.ai/mcp`, then **Authenticate**. That brings Cuddler's tools without the skills. Step by step, with the headers to add: [docs/grok-bot.md](docs/grok-bot.md).
+Grok Bot uses the Grok plugin marketplace, which it shares with Grok Build (the former Cursor app); Cuddler isn't listed there yet. Until it is, add Cuddler as a custom connector: **Connect apps** → **Add a custom connector**, type **Remote HTTPS**, server URL `https://mcp.cuddler.ai/mcp`, then **Authenticate**. Or ask the Bot in a chat to add the MCP server `https://mcp.cuddler.ai/mcp`. That brings Cuddler's tools without the skills. Step by step, with the headers to add and the Grok Build terminal command: [docs/grok-bot.md](docs/grok-bot.md).
+
+### WorkBuddy
+
+In the WorkBuddy desktop app (China and international editions), add Cuddler as a custom connector (**Plugins** → **Connectors** → **Custom connector**, the server `https://mcp.cuddler.ai/mcp`, then **Connect**), or import the Cuddler expert package from the latest release, `cuddler-<version>-workbuddy.zip`: the connector, an expert that quotes before it spends and saves results into the task folder, and four skills. Step by step: [docs/workbuddy.md](docs/workbuddy.md).
+
+### Doubao
+
+In 豆包电脑版 or 豆包工作, add Cuddler as a custom connector (type HTTP, server `https://mcp.cuddler.ai/mcp`, then authorize), or upload the Cuddler personal plugin from the latest release, `cuddler-<version>-doubao.zip`, to your own Doubao account. Step by step: [docs/doubao.md](docs/doubao.md).
 
 ### Hermes Agent
 
@@ -186,7 +194,7 @@ Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler'
 
 - You sign in on cuddler.ai in your own browser. Your agent never sees your password, and you can disconnect it any time in Settings → Developer API tokens.
 - Everything you make stays private in your Cuddler account until you publish it in the Cuddler app.
-- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` (the app: `claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw` or `other`) and `X-Cuddler-Plugin-Version`. Each app has its own MCP configuration in this repository (`.mcp.claude.json`, `.mcp.codex.json`, `.mcp.cursor.json`, `.mcp.hermes.yaml`, `.mcp.other.json`, and `openclaw.plugin.json`). The headers say nothing about you or your machine, and Cuddler uses them only for counting. The package for the ChatGPT and Codex plugin directory leaves them out, because the directory doesn't take request headers.
+- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` (the app: `claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw`, `workbuddy`, `doubao` or `other`) and `X-Cuddler-Plugin-Version`. Each app has its own MCP configuration in this repository (`.mcp.claude.json`, `.mcp.codex.json`, `.mcp.cursor.json`, `.grok-plugin/mcp.json`, `.mcp.hermes.yaml`, `.mcp.other.json`, `openclaw.plugin.json`, `workbuddy/.mcp.json` and `doubao/mcp.json`). The headers say nothing about you or your machine, and Cuddler uses them only for counting. The package for the ChatGPT and Codex plugin directory leaves them out, because the directory doesn't take request headers.
 - The skills refuse content with minors, school settings, real people, and other people's characters or brands.
 - Found a security problem? Report it privately: [SECURITY.md](SECURITY.md).
 

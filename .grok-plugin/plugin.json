@@ -1,0 +1,23 @@
+{
+  "name": "cuddler",
+  "version": "0.3.22",
+  "description": "Make AI videos and images on your own Cuddler account from Grok Bot and Grok Build: connect and sign in, quoted renders, character clips, local clip review and the Cuddler.ai watermark.",
+  "author": {
+    "name": "Cuddler"
+  },
+  "homepage": "https://cuddler.ai/mcp",
+  "repository": "https://github.com/CuddlerAI/skills",
+  "license": "MIT",
+  "keywords": [
+    "cuddler",
+    "video-generation",
+    "image-generation",
+    "ai-video",
+    "character-video",
+    "mcp",
+    "agent-skills"
+  ],
+  "logo": "./assets/logo.png",
+  "skills": "./skills/",
+  "mcpServers": "./.grok-plugin/mcp.json"
+}

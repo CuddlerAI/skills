@@ -1,0 +1,17 @@
+{
+  "$comment": "What Doubao shows for each skill the Cuddler plugin ships. scripts/pack-hosts.mjs copies each skill from skills/ and writes its SKILL.md frontmatter as Doubao reads it: name, this description (at most 300 characters) and metadata.display_name / display_description. Only skills that need nothing installed on the computer are listed.",
+  "skills": [
+    {
+      "name": "cuddler-generate",
+      "description": "用户想用 Cuddler 根据文字、照片或参考图做视频或图片、问价格、问能用哪些模型、查进度、重试或下载时使用。每次花积分前先用报价工具报价，用户同意后再生成。不用于用户自己的 Cuddler 角色短片（用 cuddler-character-clip）。",
+      "display_name": "Cuddler 出片与出图",
+      "display_description": "用 Cuddler 根据文字、照片或参考图做一条视频或一张图：先报价、得到同意再生成；也能查看可用模型、查进度、重试和下载。"
+    },
+    {
+      "name": "cuddler-character-clip",
+      "description": "用户想用自己的 Cuddler 角色做一条 15–30 秒短片（通常是角色对着镜头说话）时使用。先报价，用户同意后再生成。只用成年角色；不做未成年人、校园、真人或影视 IP 角色。",
+      "display_name": "Cuddler 角色短片",
+      "display_description": "用你自己的 Cuddler 角色做一条 15–30 秒的短片，通常是角色对着镜头说话；只用成年角色，不用真人和影视 IP。"
+    }
+  ]
+}

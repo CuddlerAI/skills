@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "cuddler": {
+      "type": "http",
+      "url": "https://mcp.cuddler.ai/mcp",
+      "headers": {
+        "X-Cuddler-Source": "plugin",
+        "X-Cuddler-Plugin-Client": "grok_bot",
+        "X-Cuddler-Plugin-Version": "0.3.22"
+      },
+      "http_headers": {
+        "X-Cuddler-Source": "plugin",
+        "X-Cuddler-Plugin-Client": "grok_bot",
+        "X-Cuddler-Plugin-Version": "0.3.22"
+      },
+      "placement": "server"
+    }
+  }
+}

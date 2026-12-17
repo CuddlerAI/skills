@@ -57,21 +57,44 @@ export const CLIENT_HEADER = "X-Cuddler-Plugin-Client";
 /** The header that carries the plugin's version, always VERSION. */
 export const VERSION_HEADER = "X-Cuddler-Plugin-Version";
 /** Every value the client header may take. Cuddler counts connections by them; anything else reads as unknown there. */
-export const PLUGIN_CLIENTS = Object.freeze(["claude_code", "claude_desktop", "codex", "cursor", "grok_bot", "hermes", "openclaw", "other"]);
+export const PLUGIN_CLIENTS = Object.freeze(["claude_code", "claude_desktop", "codex", "cursor", "grok_bot", "hermes", "openclaw", "workbuddy", "doubao", "other"]);
 /**
  * One MCP configuration per host, each naming its host in the client header. The root holds no .mcp.json: Claude Code
  * loads a root .mcp.json next to the file its manifest names and keeps the root one, so a shared file would hide the
  * host. The JSON files carry `headers` (Claude Code, Cursor and most hosts) and `http_headers` (Codex, which ignores
  * `headers`) with the same values. The Hermes file is written as JSON, which YAML reads as it is. The Claude desktop
  * package gets its own configuration from scripts/pack-claude.mjs, and openclaw.plugin.json declares OpenClaw's.
+ * Grok Build and Grok Bot read .grok-plugin/ (its MCP configuration also says `"placement": "server"`: the server runs
+ * in Grok's cloud, not on the user's computer). WorkBuddy's and Doubao's packages have their own formats and are
+ * checked on their own (WORKBUDDY, DOUBAO).
  */
 export const HOST_MCP_CONFIGS = Object.freeze([
   Object.freeze({ file: ".mcp.claude.json", client: "claude_code", manifest: ".claude-plugin/plugin.json" }),
   Object.freeze({ file: ".mcp.codex.json", client: "codex", manifest: ".codex-plugin/plugin.json" }),
   Object.freeze({ file: ".mcp.cursor.json", client: "cursor", manifest: ".cursor-plugin/plugin.json" }),
+  Object.freeze({ file: ".grok-plugin/mcp.json", client: "grok_bot", manifest: ".grok-plugin/plugin.json" }),
   Object.freeze({ file: ".mcp.hermes.yaml", client: "hermes" }),
   Object.freeze({ file: ".mcp.other.json", client: "other" }),
 ]);
+/** The WorkBuddy expert package (workbuddy/), built into a ZIP by scripts/pack-hosts.mjs. */
+export const WORKBUDDY = Object.freeze({
+  dir: "workbuddy",
+  manifest: "workbuddy/.codebuddy-plugin/plugin.json",
+  mcp: "workbuddy/.mcp.json",
+  agent: "workbuddy/agents/cuddler-creator.md",
+  skills: "workbuddy/skills.json",
+  client: "workbuddy",
+});
+/** The Doubao personal plugin (doubao/), built into a folder for `dbx upload` and a ZIP by scripts/pack-hosts.mjs. */
+export const DOUBAO = Object.freeze({
+  dir: "doubao",
+  manifest: "doubao/plugin.json",
+  mcp: "doubao/mcp.json",
+  skills: "doubao/skills.json",
+  client: "doubao",
+  /** Doubao's limits: plugin and skill descriptions, display names, display descriptions. */
+  limits: Object.freeze({ description: 300, displayName: 128, displayDescription: 1024 }),
+});
 /** The headers a configuration for `client` sends at `version`, in this order. */
 export function pluginHeaders(client, version) {
   return { [SOURCE_HEADER.name]: SOURCE_HEADER.value, [CLIENT_HEADER]: client, [VERSION_HEADER]: version };
@@ -141,6 +164,16 @@ const REQUIRED_FILES = [
   "docs/claude-desktop.md",
   "docs/grok-bot.md",
   "docs/hermes.md",
+  "docs/workbuddy.md",
+  "docs/doubao.md",
+  ".grok-plugin/plugin.json",
+  WORKBUDDY.manifest,
+  WORKBUDDY.mcp,
+  WORKBUDDY.agent,
+  WORKBUDDY.skills,
+  DOUBAO.manifest,
+  DOUBAO.mcp,
+  DOUBAO.skills,
   ".claude-plugin/marketplace.json",
   ".claude-plugin/plugin.json",
   ".codex-plugin/plugin.json",
@@ -627,6 +660,7 @@ export function validate(root) {
   const claudePlugin = readJson(".claude-plugin/plugin.json");
   const codexPlugin = readJson(".codex-plugin/plugin.json");
   const cursorPlugin = readJson(".cursor-plugin/plugin.json");
+  const grokPlugin = readJson(".grok-plugin/plugin.json");
   const openclawPlugin = readJson("openclaw.plugin.json");
   const agentsMarketplace = readJson(".agents/plugins/marketplace.json");
   const claims = readJson("claims.json");
@@ -656,6 +690,7 @@ export function validate(root) {
       [".claude-plugin/plugin.json", claudePlugin],
       [".codex-plugin/plugin.json", codexPlugin],
       [".cursor-plugin/plugin.json", cursorPlugin],
+      [".grok-plugin/plugin.json", grokPlugin],
     ]) {
       if (!manifest) continue;
       if (!manifest.name) err(rel, "name is missing");
@@ -852,6 +887,11 @@ export function validate(root) {
     if (claudePlugin) check(".claude-plugin/plugin.json", "version", claudePlugin.version);
     if (codexPlugin) check(".codex-plugin/plugin.json", "version", codexPlugin.version);
     if (cursorPlugin) check(".cursor-plugin/plugin.json", "version", cursorPlugin.version);
+    if (grokPlugin) check(".grok-plugin/plugin.json", "version", grokPlugin.version);
+    for (const rel of [WORKBUDDY.manifest, DOUBAO.manifest]) {
+      const manifest = readJson(rel);
+      if (manifest) check(rel, "version", manifest.version);
+    }
     if (openclawPlugin) check("openclaw.plugin.json", "version", openclawPlugin.version);
     if (exists("CHANGELOG.md")) {
       const first = /^## \[?(\d+\.\d+\.\d+)\]?/m.exec(read("CHANGELOG.md"));
@@ -890,11 +930,116 @@ export function validate(root) {
         continue;
       }
       if (server.type !== "http") err(rel, `${MCP_SERVER}.type must be "http"`);
+      if (client === "grok_bot" && server.placement !== "server") {
+        err(rel, `${MCP_SERVER}.placement must be "server": the Cuddler server is remote, so Grok runs the connection in its cloud`);
+      }
       for (const headerKey of ["headers", "http_headers"]) {
         if (JSON.stringify(server[headerKey] ?? {}) !== expected) {
           err(rel, `${MCP_SERVER}.${headerKey} must be exactly ${expected} (most hosts send headers, Codex sends http_headers)`);
         }
       }
+    }
+  });
+
+  group("the WorkBuddy and Doubao packages: their manifests, the cuddler server with OAuth and its headers, and bilingual skill texts", () => {
+    const url = claims ? lookup(claims, "mcp.url") : undefined;
+    const expected = JSON.stringify(pluginHeaders(WORKBUDDY.client, version));
+    const nonEmpty = (value) => typeof value === "string" && value.trim().length > 0;
+    const bilingual = (rel, where, value, max) => {
+      for (const lang of ["zh", "en"]) {
+        const text = value?.[lang];
+        if (!nonEmpty(text)) err(rel, `${where}.${lang} is missing`);
+        else if (max && text.length > max) err(rel, `${where}.${lang} is ${text.length} characters; the limit is ${max}`);
+      }
+    };
+    /** The skills a package lists in its skills.json: each one a skill of this repository, with its texts. */
+    const packageSkills = (rel, fields, limits = {}) => {
+      const listed = readJson(rel);
+      if (!listed) return [];
+      if (!Array.isArray(listed.skills) || listed.skills.length === 0) {
+        err(rel, "skills must list at least one skill");
+        return [];
+      }
+      const names = [];
+      for (const [i, entry] of listed.skills.entries()) {
+        const where = `skills[${i}]`;
+        if (!skills.includes(entry?.name)) err(rel, `${where}.name "${entry?.name}" is not a skill in skills/`);
+        else names.push(entry.name);
+        for (const field of fields) {
+          if (!nonEmpty(entry?.[field])) err(rel, `${where}.${field} is missing`);
+          else if (limits[field] && entry[field].length > limits[field]) err(rel, `${where}.${field} is ${entry[field].length} characters; the limit is ${limits[field]}`);
+        }
+      }
+      if (new Set(names).size !== names.length) err(rel, "a skill is listed twice");
+      return names;
+    };
+
+    // WorkBuddy: an expert (agents/), the skills it may use, and the server it depends on.
+    const wb = readJson(WORKBUDDY.manifest);
+    const wbSkills = packageSkills(WORKBUDDY.skills, ["display_name", "display_name_en", "description_zh", "description_en"]);
+    if (wb) {
+      const rel = WORKBUDDY.manifest;
+      if (wb.license !== "MIT") err(rel, 'license must be "MIT"');
+      if (wb.dependencies?.mcpServers !== "./.mcp.json") err(rel, 'dependencies.mcpServers must be "./.mcp.json"');
+      if (JSON.stringify(wb.agents) !== JSON.stringify([`./${WORKBUDDY.agent.slice(WORKBUDDY.dir.length + 1)}`])) {
+        err(rel, `agents must be ["./${WORKBUDDY.agent.slice(WORKBUDDY.dir.length + 1)}"]`);
+      }
+      const declared = Array.isArray(wb.skills) ? wb.skills.map((entry) => /^\.\/skills\/([^/]+)$/.exec(String(entry))?.[1] ?? `?${entry}`) : [];
+      compareSets(err, rel, "skills", declared, wbSkills);
+      if (wb.categoryId !== "06-ContentCreative") err(rel, 'categoryId must be "06-ContentCreative"');
+      for (const key of ["displayName", "profession", "displayDescription", "defaultInitPrompt"]) bilingual(rel, key, wb[key]);
+    }
+    const wbMcp = readJson(WORKBUDDY.mcp);
+    if (wbMcp) {
+      const rel = WORKBUDDY.mcp;
+      const server = wbMcp.mcpServers?.[MCP_SERVER] ?? {};
+      if (Object.keys(wbMcp.mcpServers ?? {}).join() !== MCP_SERVER) err(rel, `must declare exactly one server, mcpServers.${MCP_SERVER}`);
+      if (url && server.url !== url) err(rel, `${MCP_SERVER}.url is "${server.url ?? "missing"}"; claims.json mcp.url is "${url}"`);
+      if (server.type !== "http") err(rel, `${MCP_SERVER}.type must be "http"`);
+      if (JSON.stringify(server.headers ?? {}) !== expected) err(rel, `${MCP_SERVER}.headers must be exactly ${expected}`);
+      if (server["x-workbuddy"]?.auth?.type !== "oauth") err(rel, `${MCP_SERVER}["x-workbuddy"].auth.type must be "oauth": WorkBuddy signs in with the server's own OAuth`);
+      bilingual(rel, `${MCP_SERVER}["x-workbuddy"].displayName`, server["x-workbuddy"]?.displayName);
+      bilingual(rel, `${MCP_SERVER}["x-workbuddy"].description`, server["x-workbuddy"]?.description);
+    }
+    if (exists(WORKBUDDY.agent)) {
+      const text = read(WORKBUDDY.agent);
+      for (const tool of ["whoami", "get_download_link"]) if (!text.includes(`\`${tool}\``)) err(WORKBUDDY.agent, `must name \`${tool}\``);
+      const block = /^skills:\n((?:[ \t]+- [a-z0-9-]+\n)+)/m.exec(text)?.[1] ?? "";
+      const listed = block.split("\n").map((line) => line.trim().replace(/^- /, "")).filter(Boolean);
+      compareSets(err, WORKBUDDY.agent, "skills", listed, wbSkills);
+    }
+
+    // Doubao: plugin.json, mcp.json and skills/, a remote server over streamable HTTP with standard MCP OAuth.
+    const { limits } = DOUBAO;
+    packageSkills(DOUBAO.skills, ["display_name", "display_description", "description"], {
+      display_name: limits.displayName,
+      display_description: limits.displayDescription,
+      description: limits.description,
+    });
+    const db = readJson(DOUBAO.manifest);
+    if (db) {
+      const rel = DOUBAO.manifest;
+      if (!/^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/.test(String(db.name ?? "")) || /--|\.\./.test(db.name)) err(rel, "name must be 1–64 lowercase letters, digits, dots or hyphens");
+      if (!nonEmpty(db.description) || db.description.length > limits.description) err(rel, `description must be 1–${limits.description} characters`);
+      const ext = db.extensions?.["com.doubao"];
+      if (!ext) err(rel, 'extensions["com.doubao"] is missing');
+      else {
+        bilingual(rel, "displayName", ext.displayName, limits.displayName);
+        bilingual(rel, "displayDescription", ext.displayDescription, limits.displayDescription);
+        bilingual(rel, `mcpServers.${MCP_SERVER}.displayName`, ext.mcpServers?.[MCP_SERVER]?.displayName, limits.displayName);
+        bilingual(rel, `mcpServers.${MCP_SERVER}.displayDescription`, ext.mcpServers?.[MCP_SERVER]?.displayDescription, limits.displayDescription);
+      }
+    }
+    const dbMcp = readJson(DOUBAO.mcp);
+    if (dbMcp) {
+      const rel = DOUBAO.mcp;
+      const server = dbMcp.mcpServers?.[MCP_SERVER] ?? {};
+      if (Object.keys(dbMcp.mcpServers ?? {}).join() !== MCP_SERVER) err(rel, `must declare exactly one server, mcpServers.${MCP_SERVER}`);
+      if (url && server.url !== url) err(rel, `${MCP_SERVER}.url is "${server.url ?? "missing"}"; claims.json mcp.url is "${url}"`);
+      if (server.type !== "streamable-http") err(rel, `${MCP_SERVER}.type must be "streamable-http" (Doubao takes streamable-http or sse)`);
+      const headers = JSON.stringify(pluginHeaders(DOUBAO.client, version));
+      if (JSON.stringify(server.headers ?? {}) !== headers) err(rel, `${MCP_SERVER}.headers must be exactly ${headers}`);
+      for (const extra of Object.keys(server)) if (!["type", "url", "headers"].includes(extra)) err(rel, `${MCP_SERVER}.${extra}: Doubao's mcp.json takes only type, url and headers (sign-in is the server's own OAuth)`);
     }
   });
 

@@ -20,10 +20,10 @@ The user pasted this file, or a prompt that points to it, so you install Cuddler
    - Grok Bot: Connect apps → Cuddler → Authenticate.
    - WorkBuddy: the Cuddler connector → Trust, then Connect.
    - Hermes Agent: `hermes mcp login cuddler`, then `hermes mcp test cuddler`.
-   - OpenClaw: in the Control UI, Plugins → Cuddler → Accounts → Connect; or run `openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240`, then `openclaw mcp login cuddler` and give the user the link it prints. Then a new session.
+   - OpenClaw: in the Control UI, Plugins → Cuddler → Accounts → Connect; or run `openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --timeout 240`, then `openclaw mcp login cuddler` and give the user the link it prints. Then a new session.
    - Others: the agent's own MCP sign-in.
 
-   They should allow **spending credits** if they want to make images and videos. Any Cuddler account whose stated age is 18 or older can connect; if the Cuddler page says the account can't be connected, stop and tell the user why. Never ask for a password, token, sign-in code or callback address in the chat.
+   Tell them before they allow it: **Spend credits to make images and videos** is already ticked on that page; they untick it if this app shouldn't spend. Any Cuddler account whose stated age is 18 or older can connect; if the Cuddler page says the account can't be connected, stop and tell the user why. Never ask for a password, token, sign-in code or callback address in the chat.
 3. **Check in a new session.** Start a new session, so the agent loads the new skills and tools, then use the `cuddler-setup` skill (or call the `whoami` tool) and tell the user their plan, credits and what the account can make. The install has worked only when `whoami` answers; don't say it worked before that.
 4. **Stop there.** Don't make anything to test the install, and nothing until the user asks; every image or video is priced first and needs their OK.
 

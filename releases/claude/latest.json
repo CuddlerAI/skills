@@ -5,7 +5,7 @@
   "version": "0.3.22",
   "fileName": "cuddler-0.3.22.plugin",
   "downloadUrl": "https://github.com/CuddlerAI/skills/releases/download/v0.3.22/cuddler-0.3.22.plugin",
-  "sha256": "df7186de7e820c9ba2b82f95fda1dff65370d34a80a583c2f78465f8e86f0f04",
-  "sizeBytes": 399235,
+  "sha256": "f3f68c2f2168554b6b50101c1dd3b7afdfd8e1d8035b67ea1af74c07707fbeda",
+  "sizeBytes": 399287,
   "releaseUrl": "https://github.com/CuddlerAI/skills/releases/tag/v0.3.22"
 }

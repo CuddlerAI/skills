@@ -18,10 +18,10 @@ Written against Hermes Agent 0.23.6, in a terminal on the machine Hermes runs on
 2. **Add the Cuddler server.**
 
    ```bash
-   hermes config set mcp_servers.cuddler '{"url":"https://mcp.cuddler.ai/mcp","auth":"oauth","headers":{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"hermes","X-Cuddler-Plugin-Version":"0.3.22"}}'
+   hermes config set mcp_servers.cuddler '{"url":"https://mcp.cuddler.ai/mcp","auth":"oauth","headers":{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"hermes"}}'
    ```
 
-   It writes only `mcp_servers.cuddler` and keeps the rest of `config.yaml`. The same server is in [`.mcp.hermes.yaml`](../.mcp.hermes.yaml), which the plugin installs as `~/.hermes/plugins/cuddler/.mcp.hermes.yaml`. The three headers tell Cuddler that the connection comes from this plugin, in Hermes, at this version; they say nothing about you.
+   It writes only `mcp_servers.cuddler` and keeps the rest of `config.yaml`. The same server is in [`.mcp.hermes.yaml`](../.mcp.hermes.yaml), which the plugin installs as `~/.hermes/plugins/cuddler/.mcp.hermes.yaml`. The two headers tell Cuddler that the connection comes from this plugin, in Hermes; they say nothing about you.
 
 3. **Sign in.**
 
@@ -30,7 +30,7 @@ Written against Hermes Agent 0.23.6, in a terminal on the machine Hermes runs on
    hermes mcp test cuddler
    ```
 
-   A Cuddler page opens in your browser: sign in and allow the connection, and tick **Spend credits** if Hermes should make images and videos; it is never pre-selected. On a machine without a browser, run `hermes mcp login cuddler --flow device` and open the printed link on any device. `test` should report the server as connected and list the Cuddler tools (`whoami`, `list_models`, `quote_video` and the rest).
+   A Cuddler page opens in your browser: sign in. **Spend credits to make images and videos** is already ticked; untick it if Hermes shouldn't spend, then allow the connection. On a machine without a browser, run `hermes mcp login cuddler --flow device` and open the printed link on any device. `test` should report the server as connected and list the Cuddler tools (`whoami`, `list_models`, `quote_video` and the rest).
 
 4. **Check in a new session.** Start a new Hermes session, so it loads the plugin's skills and the server's tools, and ask: "Is my Cuddler account connected?" The `cuddler:cuddler-setup` skill (or `/cuddler:cuddler-setup`) calls `whoami` and tells you your plan, your credits and what your account can make. That answer is the sign that the install worked.
 

@@ -15,7 +15,7 @@ Any Cuddler account whose stated age is 18 or older can connect. Connecting and 
    - **Client ID**: leave it empty. Cuddler registers Grok Bot's sign-in on its own.
 
    Choose **Add plugin**. If your team's MCP policy blocks the server, Grok Bot can't save it; ask your team admin.
-3. Choose **Authenticate** on Cuddler. A Cuddler page opens in your browser: sign in, allow the connection, and tick **Spend credits** if your Bots should make images and videos; it is never pre-selected. Finish within about ten minutes, or choose **Reconnect** to start again.
+3. Choose **Authenticate** on Cuddler. A Cuddler page opens in your browser: sign in. **Spend credits to make images and videos** is already ticked; untick it if your Bots shouldn't spend, then allow the connection. Finish within about ten minutes, or choose **Reconnect** to start again.
 4. Check that Cuddler shows under **Installed**, then start a new chat, type `@` to attach Cuddler and ask: "Is my Cuddler account connected?" The `whoami` tool answers with your plan, your credits and what your account can make. That answer is the sign that it worked.
 
 ## Or: ask the Bot to add it

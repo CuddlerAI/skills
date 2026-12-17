@@ -16,12 +16,12 @@
     ],
     "openclaw": [
       "openclaw plugins install clawhub:cuddler",
-      "openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240",
+      "openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --timeout 240",
       "openclaw mcp login cuddler"
     ],
     "hermes": [
       "hermes plugins install CuddlerAI/skills --enable",
-      "hermes config set mcp_servers.cuddler '{\"url\":\"https://mcp.cuddler.ai/mcp\",\"auth\":\"oauth\",\"headers\":{\"X-Cuddler-Source\":\"plugin\",\"X-Cuddler-Plugin-Client\":\"hermes\",\"X-Cuddler-Plugin-Version\":\"0.3.22\"}}'",
+      "hermes config set mcp_servers.cuddler '{\"url\":\"https://mcp.cuddler.ai/mcp\",\"auth\":\"oauth\",\"headers\":{\"X-Cuddler-Source\":\"plugin\",\"X-Cuddler-Plugin-Client\":\"hermes\"}}'",
       "hermes mcp login cuddler"
     ],
     "other": [

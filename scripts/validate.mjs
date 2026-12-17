@@ -66,14 +66,15 @@ export const PLUGIN_CLIENTS = Object.freeze(["claude_code", "claude_desktop", "c
  * package gets its own configuration from scripts/pack-claude.mjs, and openclaw.plugin.json declares OpenClaw's.
  * Grok Bot's and WorkBuddy's custom connectors are added by hand from docs/grok-bot.md and docs/workbuddy.md.
  *
- * `versioned: false` marks a configuration people copy by hand (.mcp.other.json): it carries no version header,
- * because a typed version never updates and would keep showing an update notice nobody can act on.
+ * `versioned: false` marks a configuration people copy or type by hand (.mcp.hermes.yaml, through `hermes config set`,
+ * and .mcp.other.json): it carries no version header, because a typed version never updates and would keep showing an
+ * update notice nobody can act on.
  */
 export const HOST_MCP_CONFIGS = Object.freeze([
   Object.freeze({ file: ".mcp.claude.json", client: "claude_code", manifest: ".claude-plugin/plugin.json" }),
   Object.freeze({ file: ".mcp.codex.json", client: "codex", manifest: ".codex-plugin/plugin.json" }),
   Object.freeze({ file: ".mcp.cursor.json", client: "cursor", manifest: ".cursor-plugin/plugin.json" }),
-  Object.freeze({ file: ".mcp.hermes.yaml", client: "hermes" }),
+  Object.freeze({ file: ".mcp.hermes.yaml", client: "hermes", versioned: false }),
   Object.freeze({ file: ".mcp.other.json", client: "other", versioned: false }),
 ]);
 /** The headers a configuration for `client` sends at `version`, in this order; a hand-copied one leaves out the version. */
@@ -204,6 +205,15 @@ const REVIEW_CASES = Object.freeze({ positive: 5, negative: 3 });
 const SKILL_IDENTITY_MAX = 64; // "plugin-name:skill-name"
 /** Directory listings may not advertise prices, subscriptions, upgrades or promotions. */
 const PROMOTION = /\btrials?\b|\bfree plans?\b|discount|promo(?:tion)?s?\b|subscri\w*|membership|upgrade|\$\s?\d|\b\d[\d,.]*\s?(?:credits?|CR)\b/i;
+/**
+ * Cuddler's sign-in page starts with every permission ticked, spending credits included. Text that says otherwise, or
+ * that tells people to tick it, makes them believe that doing nothing means no spending.
+ */
+export const SPEND_PERMISSION_CLAIMS = Object.freeze([
+  /\bpre-?(?:selected|ticked|checked)\b/i,
+  /\btick\s+(?:the\s+)?\**\s*spend(?:ing)?\s+credits/i,
+  /\boff unless you (?:turn it on|tick it)\b/i,
+]);
 /** Cuddler's plan names: a listing says the account must be a paid one, and names no plan. */
 const PLAN_NAMES = /\b(?:Lite|Pro|Ultra)\b/;
 /**
@@ -950,10 +960,11 @@ export function validate(root) {
         `--url ${url}`,
         "--transport streamable-http",
         "--auth oauth",
-        ...Object.entries(expectedHeaders).map(([name, value]) => `--header ${name}=${value}`),
+        ...Object.entries(pluginHeaders("openclaw", version, { versioned: false })).map(([name, value]) => `--header ${name}=${value}`),
         `--timeout ${Math.round((server.requestTimeoutMs ?? 0) / 1000)}`,
       ];
       for (const flag of flags) if (!` ${add} `.includes(` ${flag} `)) err("claims.json", `install.openclaw: \`openclaw mcp add\` must carry ${flag}, as openclaw.plugin.json declares the server`);
+      if (add.includes(VERSION_HEADER)) err("claims.json", `install.openclaw: \`openclaw mcp add\` must not carry ${VERSION_HEADER}: a typed version never updates`);
     }
   });
 
@@ -1257,6 +1268,18 @@ export function validate(root) {
         for (const [pattern, what] of secrets) if (pattern.test(line)) err(rel, `line ${i + 1}: looks like ${what}`);
         for (const match of line.matchAll(email)) {
           if (!ALLOWED_EMAILS.has(match[0])) err(rel, `line ${i + 1}: contains an email address (${match[0]})`);
+        }
+      });
+    }
+  });
+
+  group("no text says the spend permission starts unticked: the sign-in page has it ticked already", () => {
+    for (const rel of listFiles(root)) {
+      if (LINT_EXEMPT.has(rel) || !TEXT_EXT.test(rel)) continue;
+      read(rel).split(/\r?\n/).forEach((line, i) => {
+        for (const pattern of SPEND_PERMISSION_CLAIMS) {
+          const match = pattern.exec(line);
+          if (match) err(rel, `line ${i + 1}: "${match[0]}": Cuddler's sign-in page starts with spending credits ticked; say it is already ticked, and to untick it if the app shouldn't spend`);
         }
       });
     }

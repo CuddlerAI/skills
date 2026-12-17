@@ -5,8 +5,7 @@
       "auth": "oauth",
       "headers": {
         "X-Cuddler-Source": "plugin",
-        "X-Cuddler-Plugin-Client": "hermes",
-        "X-Cuddler-Plugin-Version": "0.3.22"
+        "X-Cuddler-Plugin-Client": "hermes"
       }
     }
   }

@@ -51,7 +51,7 @@ Each release carries one file, `cuddler-<version>.plugin`, with the five skills 
 1. Settings → Capabilities: turn on **Code execution and file creation**.
 2. Download [`cuddler.plugin`](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler.plugin) from the latest release (the same file as `cuddler-<version>.plugin` there).
 3. Customize → Plugins → **Add** → **Upload plugin**, and select the file.
-4. Open the plugin's Cuddler connector, choose **Connect** and sign in to Cuddler in your browser; tick **Spend credits to make images and videos** if Claude should make things.
+4. Open the plugin's Cuddler connector, choose **Connect** and sign in to Cuddler in your browser. **Spend credits to make images and videos** is already ticked; untick it if Claude shouldn't spend.
 
 Then ask in a new chat: "Is my Cuddler account connected?" Step by step, and how an agent can download and check the file for you: [docs/claude-desktop.md](docs/claude-desktop.md).
 
@@ -60,7 +60,7 @@ Then ask in a new chat: "Is my Cuddler account connected?" Step by step, and how
 In the Claude app's chat (claude.ai and the desktop app), Cuddler is also a connector plus five skills you upload. Until Cuddler is listed in Claude's directory, you can add them by hand:
 
 1. **Turn on code execution**: Settings → Capabilities → **Code execution and file creation**. Skills need it.
-2. **Add the connector**: Customize → Connectors → **+ Add** → **Add custom connector**. Name it `Cuddler`, set the URL to `https://mcp.cuddler.ai/mcp`, choose **Continue**, keep the detected sign-in options and choose **Add**. Then choose **Connect**, sign in to Cuddler in your browser, tick **Spend credits to make images and videos** and choose **Allow**.
+2. **Add the connector**: Customize → Connectors → **+ Add** → **Add custom connector**. Name it `Cuddler`, set the URL to `https://mcp.cuddler.ai/mcp`, choose **Continue**, keep the detected sign-in options and choose **Add**. Then choose **Connect**, sign in to Cuddler in your browser. **Spend credits to make images and videos** is already ticked; untick it if Claude shouldn't spend, then choose **Allow**.
 3. **Download the five skills** from the latest release: [cuddler-setup](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-setup.zip), [cuddler-generate](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-generate.zip), [cuddler-character-clip](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-character-clip.zip), [cuddler-review](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-review.zip), [cuddler-watermark](https://github.com/CuddlerAI/skills/releases/latest/download/cuddler-watermark.zip).
 4. **Upload them**: Customize → Skills → **+ Add** → **Upload skill**, select all five ZIPs and choose **Upload 5 skills**. Each skill is on as soon as it's added.
 
@@ -81,9 +81,7 @@ Keep what Claude detects: **Sign in now** and **Use Claude's published identity*
 
 ![The connector's sign-in options, as detected](docs/images/claude-app/connector-sign-in.png)
 
-After **Connect**, the desktop app may first ask "Finish connecting a connector?": choose **Continue connecting**. Then Cuddler asks what Claude may do. Tick **Spend credits to make images and videos** if Claude should make things, and choose **Allow**:
-
-![Cuddler's page: connect Claude to your Cuddler account](docs/images/claude-app/cuddler-consent.png)
+After **Connect**, the desktop app may first ask "Finish connecting a connector?": choose **Continue connecting**. Then Cuddler asks what Claude may do. **Spend credits to make images and videos** is already ticked; untick it if Claude shouldn't spend. Then choose **Allow**.
 
 **3 and 4. The skills.** Customize → Skills → + Add → Upload skill:
 
@@ -130,7 +128,7 @@ In the desktop app of WorkBuddy's international edition (workbuddy.ai), add Cudd
 <!-- claims:install.hermes -->
 ```bash
 hermes plugins install CuddlerAI/skills --enable
-hermes config set mcp_servers.cuddler '{"url":"https://mcp.cuddler.ai/mcp","auth":"oauth","headers":{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"hermes","X-Cuddler-Plugin-Version":"0.3.22"}}'
+hermes config set mcp_servers.cuddler '{"url":"https://mcp.cuddler.ai/mcp","auth":"oauth","headers":{"X-Cuddler-Source":"plugin","X-Cuddler-Plugin-Client":"hermes"}}'
 hermes mcp login cuddler
 ```
 <!-- /claims:install.hermes -->
@@ -142,7 +140,7 @@ The plugin brings the five skills as `cuddler:<skill>`; the second command adds 
 <!-- claims:install.openclaw -->
 ```bash
 openclaw plugins install clawhub:cuddler
-openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240
+openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --timeout 240
 openclaw mcp login cuddler
 ```
 <!-- /claims:install.openclaw -->
@@ -190,7 +188,7 @@ Any Cuddler account whose stated age is 18 or older can connect, on any plan; an
 
 - You sign in on cuddler.ai in your own browser. Your agent never sees your password, and you can disconnect it any time in Settings → Developer API tokens.
 - Everything you make stays private in your Cuddler account until you publish it in the Cuddler app.
-- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version, and tell you once when a newer version of the plugin is out: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` (the app: `claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw`, `workbuddy` or `other`) and `X-Cuddler-Plugin-Version`. Each app has its own MCP configuration in this repository (`.mcp.claude.json`, `.mcp.codex.json`, `.mcp.cursor.json`, `.mcp.hermes.yaml`, `.mcp.other.json` and `openclaw.plugin.json`). A connection you add by hand (`.mcp.other.json`, the Grok Bot and WorkBuddy guides) sends only the first two, because a typed version would never update. The headers say nothing about you or your machine, and Cuddler uses them only for counting. The package for the ChatGPT and Codex plugin directory leaves them out, because the directory doesn't take request headers.
+- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version, and tell you once when a newer version of the plugin is out: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` (the app: `claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw`, `workbuddy` or `other`) and `X-Cuddler-Plugin-Version`. Each app has its own MCP configuration in this repository (`.mcp.claude.json`, `.mcp.codex.json`, `.mcp.cursor.json`, `.mcp.hermes.yaml`, `.mcp.other.json` and `openclaw.plugin.json`). A connection you add by hand (`.mcp.other.json`, the Hermes and OpenClaw commands, the Grok Bot and WorkBuddy guides) sends only the first two, because a typed version would never update. The headers say nothing about you or your machine, and Cuddler uses them only for counting. The package for the ChatGPT and Codex plugin directory leaves them out, because the directory doesn't take request headers.
 - The skills refuse content with minors, school settings, real people, and other people's characters or brands.
 - Found a security problem? Report it privately: [SECURITY.md](SECURITY.md).
 

@@ -17,14 +17,14 @@ Make AI videos and images on your own Cuddler account from OpenClaw. Ask in any 
 <!-- claims:install.openclaw -->
 ```bash
 openclaw plugins install clawhub:cuddler
-openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240
+openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --timeout 240
 openclaw mcp login cuddler
 ```
 <!-- /claims:install.openclaw -->
 
 The first command installs the four skills and the Cuddler MCP server. The other two sign you in from a terminal. In the Control UI you can skip them: open **Plugins → Cuddler → Accounts** and choose **Connect**.
 
-Either way a Cuddler page opens in your browser. Sign in, allow the connection and tick **Spend credits** if you want to make images and videos; it is never pre-selected. If your browser runs on another machine than OpenClaw, the page it lands on can't load: copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. The Cuddler tools appear in your next session.
+Either way a Cuddler page opens in your browser. Sign in. **Spend credits to make images and videos** is already ticked; untick it if OpenClaw shouldn't spend, then allow the connection. If your browser runs on another machine than OpenClaw, the page it lands on can't load: copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. The Cuddler tools appear in your next session.
 
 ## What you need
 
@@ -54,7 +54,7 @@ OpenClaw runs Cuddler's tools without stopping to ask, so the price question in 
 - Your prompts and reference pictures go to Cuddler to make the render. Finished files come back in your chat, which fetches them from Cuddler's storage.
 - Everything you make stays private in your Cuddler account until you publish it in the Cuddler app.
 - The skills decline minors and school settings, real people, and other people's characters and brands.
-- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: openclaw` and `X-Cuddler-Plugin-Version` with the plugin's version. They say nothing about you or your machine.
+- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: openclaw` and `X-Cuddler-Plugin-Version` with the plugin's version (a server you add with the command above sends only the first two). They say nothing about you or your machine.
 
 ## Source and support
 

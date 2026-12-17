@@ -278,6 +278,10 @@ test("openclaw.plugin.json must load the skills and sign in to the cuddler serve
     withCopy((d) => editJson(d, "claims.json", (j) => ({ ...j, install: { ...j.install, openclaw: j.install.openclaw.map((line) => line.replace(" --auth oauth", "")) } }))),
     /install\.openclaw: `openclaw mcp add` must carry --auth oauth/,
   );
+  expectError(
+    withCopy((d) => editJson(d, "claims.json", (j) => ({ ...j, install: { ...j.install, openclaw: j.install.openclaw.map((line) => line.replace(" --timeout", " --header X-Cuddler-Plugin-Version=0.3.22 --timeout")) } }))),
+    /install\.openclaw: `openclaw mcp add` must not carry X-Cuddler-Plugin-Version/,
+  );
   expectError(withCopy((d) => rmSync(join(d, "openclaw.plugin.json"))), /openclaw\.plugin\.json: required file is missing/);
 });
 
@@ -314,10 +318,10 @@ test("one MCP configuration per host, each naming its own host and VERSION", () 
   expectError(withCopy((d) => edit(d, ".mcp.other.json", (t) => t.replaceAll('"X-Cuddler-Plugin-Client": "other"', '"X-Cuddler-Plugin-Client": "other",\n        "X-Cuddler-Plugin-Version": "0.3.22"'))), /\.mcp\.other\.json: cuddler\.headers must be exactly/);
   expectError(withCopy((d) => edit(d, ".mcp.hermes.yaml", (t) => t.replace('"auth": "oauth",', ""))), /\.mcp\.hermes\.yaml: cuddler\.auth must be "oauth"/);
   expectError(withCopy((d) => writeFileSync(join(d, ".mcp.hermes.yaml"), "mcp_servers:\n  cuddler:\n    url: x\n")), /\.mcp\.hermes\.yaml: write it as JSON/);
-  expectError(withCopy((d) => edit(d, "docs/hermes.md", (t) => t.replace(/"X-Cuddler-Plugin-Version":"[\d.]+"/, '"X-Cuddler-Plugin-Version":"0.0.1"'))), /docs\/hermes\.md: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
+  expectError(withCopy((d) => edit(d, "docs/hermes.md", (t) => t.replace('"X-Cuddler-Plugin-Client":"hermes"', '"X-Cuddler-Plugin-Client":"hermes","X-Cuddler-Plugin-Version":"0.0.1"'))), /docs\/hermes\.md: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
   expectError(withCopy((d) => edit(d, "docs/grok-bot.md", (t) => t.replace("X-Cuddler-Plugin-Client: grok_bot", "X-Cuddler-Plugin-Client: grok"))), /docs\/grok-bot\.md: line \d+: X-Cuddler-Plugin-Client is "grok"/);
   // In claims.json the Hermes command sits inside a JSON string, so its quotes are escaped.
-  expectError(withCopy((d) => edit(d, "claims.json", (t) => t.replace(/(X-Cuddler-Plugin-Version\\":\\")[\d.]+/, "$10.0.1"))), /claims\.json: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
+  expectError(withCopy((d) => edit(d, "claims.json", (t) => t.replace('Client\\":\\"hermes\\"', 'Client\\":\\"hermes\\",\\"X-Cuddler-Plugin-Version\\":\\"0.0.1\\"'))), /claims\.json: line \d+: X-Cuddler-Plugin-Version is 0\.0\.1/);
 });
 
 test("the Hermes adapter: manifest, register(ctx) and install commands", () => {
@@ -583,6 +587,18 @@ test("direct API calls, admin routes, internal addresses, secrets and email addr
   expectError(withCopy((d) => appendFileSync(join(d, "CONTRIBUTING.md"), "\nSee docs/design_example_2026-01.md\n")), /document path from a private repository/);
   expectError(withCopy((d) => appendFileSync(join(d, "INSTALL.md"), `\ntoken: cud_pat_${"a1B2".repeat(6)}\n`)), /personal access token/);
   expectError(withCopy((d) => appendFileSync(join(d, "evals/README.md"), "\nContact someone@example.com\n")), /email address/);
+});
+
+test("text that says the spend permission starts unticked fails", () => {
+  const claims = [
+    ["docs/grok-bot.md", "Spending credits is never pre-selected."],
+    ["skills/cuddler-setup/SKILL.md", "Spending is not preselected."],
+    ["README.md", "Sign in and tick **Spend credits** if Claude should make things."],
+    ["INSTALL.md", "Spend credits: off unless you turn it on."],
+  ];
+  for (const [rel, line] of claims) {
+    expectError(withCopy((d) => appendFileSync(join(d, rel), `\n${line}\n`)), new RegExp(`${rel.replaceAll(".", "\\.")}: line \\d+: .*starts with spending credits ticked`));
+  }
 });
 
 test("invisible characters anywhere, and skill links off cuddler.ai or without https, fail", () => {

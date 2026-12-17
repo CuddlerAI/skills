@@ -72,13 +72,13 @@ test("bump moves every version and adds an empty CHANGELOG entry that CI rejects
     }
     // Only the version strings change: the openclaw manifest keeps its one-line skills array.
     assert.match(read(dir, "openclaw.plugin.json"), /"skills": \["\.\/skills"\]/);
-    // Every plugin version header moves too: configurations, claims.json, docs and the README rendered from claims.json.
+    // Every plugin version header moves too: the configurations a plugin installs itself.
     const headers = versionHeaderFiles(dir).filter((rel) => /X-Cuddler-Plugin-Version(?:\\?["'])?\s*[:=]\s*(?:\\?["'`])?\d/.test(read(dir, rel)));
-    for (const rel of [".mcp.claude.json", ".mcp.hermes.yaml", "claims.json", "README.md", "docs/hermes.md", "openclaw.plugin.json"]) {
+    for (const rel of [".mcp.claude.json", ".mcp.codex.json", ".mcp.cursor.json", "openclaw.plugin.json"]) {
       assert.ok(headers.includes(rel), `${rel} carries no version header`);
     }
     // Hand-typed setups carry none: a typed version would never update.
-    for (const rel of [".mcp.other.json", "docs/grok-bot.md", "docs/workbuddy.md"]) assert.ok(!headers.includes(rel), `${rel} carries a version header`);
+    for (const rel of [".mcp.other.json", ".mcp.hermes.yaml", "claims.json", "README.md", "INSTALL.md", "docs/hermes.md", "docs/grok-bot.md", "docs/workbuddy.md"]) assert.ok(!headers.includes(rel), `${rel} carries a version header`);
     for (const rel of headers) {
       assert.ok(!read(dir, rel).includes(before), `${rel} still names ${before}`);
       assert.ok(read(dir, rel).includes(next), `${rel} doesn't name ${next}`);
@@ -112,7 +112,7 @@ test("bump refuses an older version and leaves every file alone when one is out 
 test("bump refuses a version header that is out of step and writes nothing", () =>
   withCopy((dir) => {
     const before = read(dir, "VERSION").trim();
-    writeFileSync(join(dir, "docs/hermes.md"), read(dir, "docs/hermes.md").replace(`"X-Cuddler-Plugin-Version":"${before}"`, '"X-Cuddler-Plugin-Version":"0.0.1"'));
+    writeFileSync(join(dir, "docs/hermes.md"), `${read(dir, "docs/hermes.md")}\n\`X-Cuddler-Plugin-Version: 0.0.1\`\n`);
     const files = ["VERSION", "CHANGELOG.md", "README.md", "releases/claude/latest.json", ...versionHeaderFiles(dir), ...VERSIONED_FILES.map(([rel]) => rel)];
     const snapshot = Object.fromEntries(files.map((rel) => [rel, read(dir, rel)]));
     assert.throws(() => bump(dir, nextPatch(before), "2026-10-15"), /docs\/hermes\.md has X-Cuddler-Plugin-Version 0\.0\.1/);

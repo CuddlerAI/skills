@@ -60,7 +60,7 @@ Cuddler isn't in the public plugin directory yet, so add its marketplace first. 
    codex mcp login cuddler
    ```
 
-   Inside Codex, `/plugins` does the first two steps. The login opens the Cuddler sign-in page: finish it within five minutes. **Spend credits to make images and videos** is already ticked; untick it if Codex shouldn't spend. On a remote machine add `--no-browser` and open the printed link yourself. Check the connection with `/mcp`.
+   Inside Codex, `/plugins` does the first two steps. The login opens the Cuddler sign-in page: sign in. **Spend credits to make images and videos** is already ticked; untick it if Codex shouldn't spend, then allow it, within five minutes. On a remote machine add `--no-browser` and open the printed link yourself. Check the connection with `/mcp`.
 3. Start a new session and ask for what you want, or call a skill directly with `$cuddler-generate`.
 4. Before a paid render Codex asks to allow `create_image` or `create_video`: choose **Always allow** so only the skill's price question remains (**Allow** and **Allow for this session** work too); if it asks again later, allow it again. Saving the finished file into `./out/` asks for network access the same way.
 

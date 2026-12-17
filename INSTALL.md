@@ -102,11 +102,7 @@ Grok Bot's apps come from the Grok plugin marketplace (shared with Grok Build, t
 
 ## WorkBuddy
 
-In the desktop app (China edition workbuddy.cn or international edition workbuddy.ai), either add Cuddler as a custom connector — **Plugins** → **Connectors** → **Custom connector** → **Configure MCP**, the `cuddler` server of type `streamableHttp` at `https://mcp.cuddler.ai/mcp` with the headers `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: workbuddy` and `X-Cuddler-Plugin-Version: 0.3.22`, then **Trust** and **Connect** — or import `cuddler-<version>-workbuddy.zip` from the latest release, which adds the connector, the Cuddler expert and four skills. Sign in on the Cuddler page that opens. Step by step: [docs/workbuddy.md](docs/workbuddy.md).
-
-## Doubao
-
-In 豆包电脑版 or 豆包工作, either add Cuddler as a custom connector — **Plugins · Skills · Partners** → **New** → **New custom connector**, transport HTTP, server URL `https://mcp.cuddler.ai/mcp`, the header `X-Cuddler-Plugin-Client: doubao`, then authorize — or upload the personal plugin in `cuddler-<version>-doubao.zip` from the latest release to your own Doubao account. The Doubao website and phone apps can't add either. Step by step: [docs/doubao.md](docs/doubao.md).
+In the desktop app of the international edition (workbuddy.ai), add Cuddler as a custom connector: **Plugins** → **Connectors** → **Custom connector** → **Configure MCP**, the `cuddler` server of type `streamableHttp` at `https://mcp.cuddler.ai/mcp` with the headers `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: workbuddy` and `X-Cuddler-Plugin-Version: 0.3.22`, then **Trust** and **Connect**. Sign in on the Cuddler page that opens. WorkBuddy's web version can't add custom connectors. Step by step: [docs/workbuddy.md](docs/workbuddy.md).
 
 ## Hermes Agent
 

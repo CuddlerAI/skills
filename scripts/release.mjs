@@ -5,8 +5,8 @@
 //   node scripts/release.mjs check                       the CHANGELOG entry for VERSION has text (CI runs it on every change)
 //   node scripts/release.mjs notes [<x.y.z>]             prints that entry, for the GitHub Release
 //   node scripts/release.mjs summary [<x.y.z>]           prints its opening paragraph on one line, for ClawHub's changelog
-//   node scripts/release.mjs assets [--out <dir>]        writes the Claude desktop file, the OpenClaw, OpenAI, WorkBuddy and
-//                                                        Doubao packages and a ZIP per skill, plus SHA256SUMS
+//   node scripts/release.mjs assets [--out <dir>]        writes the Claude desktop file, the OpenClaw and OpenAI packages and a ZIP
+//                                                        per skill, plus SHA256SUMS
 //
 // The version defaults to VERSION. The packages are the same files pack-claude.mjs, pack-openclaw.mjs and pack-openai.mjs
 // build, so what a GitHub Release carries is what ClawHub and the OpenAI directory get; like those scripts, `assets` stops
@@ -20,7 +20,6 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CLAUDE_STABLE_NAME, buildClaudePlugin } from "./pack-claude.mjs";
 import { packOpenai, zip } from "./pack-openai.mjs";
-import { HOSTS, buildHostZip, hostZipName } from "./pack-hosts.mjs";
 import { openclawPackage } from "./pack-openclaw.mjs";
 import { CLAUDE_LATEST, validate } from "./validate.mjs";
 
@@ -104,17 +103,12 @@ export function buildAssets(root, out) {
     writeFileSync(file, data);
     return file;
   });
-  const hosts = HOSTS.map((host) => {
-    const file = join(out, hostZipName(host, version));
-    writeFileSync(file, buildHostZip(root, host).data);
-    return file;
-  });
-  const sums = [openclaw, openai, plugin, latestPlugin, ...hosts, ...skills].map((file) => {
+  const sums = [openclaw, openai, plugin, latestPlugin, ...skills].map((file) => {
     const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
     return `${sha}  ${relative(out, file)}`;
   });
   writeFileSync(join(out, "SHA256SUMS"), `${sums.join("\n")}\n`);
-  return { version, files: [openclaw, openai, plugin, latestPlugin, ...hosts, ...skills, join(out, "SHA256SUMS")] };
+  return { version, files: [openclaw, openai, plugin, latestPlugin, ...skills, join(out, "SHA256SUMS")] };
 }
 
 function main() {

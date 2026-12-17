@@ -3,7 +3,7 @@
 //
 //   node scripts/bump.mjs <x.y.z> [--date YYYY-MM-DD]    (default date: today, local time)
 //
-// It writes VERSION, the "version" of the plugin manifests (Hermes' plugin.yaml, Grok's, WorkBuddy's and Doubao's among them) and both versions in the
+// It writes VERSION, the "version" of the plugin manifests (Hermes' plugin.yaml and Grok's among them) and both versions in the
 // marketplace entry, every X-Cuddler-Plugin-Version header (the MCP configurations, claims.json and the docs), and adds the
 // heading "## [x.y.z] — date" on top of the CHANGELOG entries. Only the version strings change, so every file keeps its
 // layout. Then it renders the README blocks from claims.json again and rewrites releases/claude/latest.json. It refuses a
@@ -22,8 +22,6 @@ export const VERSIONED_FILES = Object.freeze([
   [".codex-plugin/plugin.json", 1],
   [".cursor-plugin/plugin.json", 1],
   [".grok-plugin/plugin.json", 1],
-  ["workbuddy/.codebuddy-plugin/plugin.json", 1],
-  ["doubao/plugin.json", 1],
   ["openclaw.plugin.json", 1],
   ["plugin.yaml", 1],
   [".claude-plugin/marketplace.json", 2],

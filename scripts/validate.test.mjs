@@ -15,7 +15,6 @@ import { buildClaudePlugin, claudePackage, latestProblem, packClaude, writeLates
 import { crc32, directoryMcpConfig, packOpenai, packageEntry, packageFiles } from "./pack-openai.mjs";
 import { openclawPackage, packOpenclaw } from "./pack-openclaw.mjs";
 import { wordingProblems } from "./public-wording.mjs";
-import { DOUBAO_LIMITS, buildHostZip, doubaoPackage, packHosts, workbuddyPackage } from "./pack-hosts.mjs";
 import { HOST_MCP_CONFIGS, PLUGIN_CLIENTS, githubSlug, parseFrontmatter, validate } from "./validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -699,68 +698,4 @@ test("the Grok plugin brings the cuddler server from Grok's cloud, with the grok
   expectError(withCopy((d) => edit(d, ".grok-plugin/mcp.json", (t) => t.replace(/\s*,\s*"placement": "server"/, ""))), /\.grok-plugin\/mcp\.json: cuddler\.placement must be "server"/);
   expectError(withCopy((d) => edit(d, ".grok-plugin/plugin.json", (t) => t.replace('"./.grok-plugin/mcp.json"', '"./.mcp.cursor.json"'))), /\.grok-plugin\/plugin\.json: mcpServers must be "\.\/\.grok-plugin\/mcp\.json"/);
   expectError(withCopy((d) => edit(d, ".grok-plugin/plugin.json", (t) => t.replace(/"version": "[\d.]+"/, '"version": "0.0.1"'))), /\.grok-plugin\/plugin\.json: version is "0\.0\.1"/);
-});
-
-test("the WorkBuddy and Doubao packages: OAuth, headers, skills that exist and texts within the hosts' limits", () => {
-  const json = (d, rel, change) => edit(d, rel, (t) => `${JSON.stringify(change(JSON.parse(t)), null, 2)}\n`);
-  // WorkBuddy
-  expectError(withCopy((d) => json(d, "workbuddy/.mcp.json", (c) => (delete c.mcpServers.cuddler["x-workbuddy"].auth, c))), /workbuddy\/\.mcp\.json: cuddler\["x-workbuddy"\]\.auth\.type must be "oauth"/);
-  expectError(withCopy((d) => json(d, "workbuddy/.mcp.json", (c) => ((c.mcpServers.cuddler.headers["X-Cuddler-Plugin-Client"] = "other"), c))), /workbuddy\/\.mcp\.json: cuddler\.headers must be exactly/);
-  expectError(withCopy((d) => json(d, "workbuddy/skills.json", (c) => ((c.skills[0].name = "cuddler-nope"), c))), /workbuddy\/skills\.json: skills\[0\]\.name "cuddler-nope" is not a skill/);
-  expectError(withCopy((d) => json(d, "workbuddy/skills.json", (c) => (delete c.skills[1].description_en, c))), /workbuddy\/skills\.json: skills\[1\]\.description_en is missing/);
-  expectError(withCopy((d) => json(d, "workbuddy/.codebuddy-plugin/plugin.json", (c) => ((c.skills = c.skills.slice(1)), c))), /workbuddy\/\.codebuddy-plugin\/plugin\.json: skills/);
-  expectError(withCopy((d) => edit(d, "workbuddy/agents/cuddler-creator.md", (t) => t.replace("  - cuddler-watermark\n", ""))), /workbuddy\/agents\/cuddler-creator\.md: skills/);
-  expectError(withCopy((d) => edit(d, "workbuddy/agents/cuddler-creator.md", (t) => t.replaceAll("`get_download_link`", "the download tool"))), /must name `get_download_link`/);
-  // Doubao
-  expectError(withCopy((d) => json(d, "doubao/mcp.json", (c) => ((c.mcpServers.cuddler.type = "http"), c))), /doubao\/mcp\.json: cuddler\.type must be "streamable-http"/);
-  expectError(withCopy((d) => json(d, "doubao/mcp.json", (c) => ((c.mcpServers.cuddler.auth = "oauth"), c))), /doubao\/mcp\.json: cuddler\.auth: Doubao's mcp\.json takes only/);
-  expectError(withCopy((d) => json(d, "doubao/skills.json", (c) => ((c.skills[0].description = "x".repeat(301)), c))), /doubao\/skills\.json: skills\[0\]\.description is 301 characters; the limit is 300/);
-  expectError(withCopy((d) => json(d, "doubao/plugin.json", (c) => (delete c.extensions["com.doubao"].mcpServers.cuddler.displayDescription.zh, c))), /doubao\/plugin\.json: mcpServers\.cuddler\.displayDescription\.zh is missing/);
-  expectError(withCopy((d) => json(d, "doubao/plugin.json", (c) => ((c.name = "Cuddler"), c))), /doubao\/plugin\.json: name must be/);
-  expectError(withCopy((d) => edit(d, "docs/doubao.md", (t) => t.replace("X-Cuddler-Plugin-Client: doubao", "X-Cuddler-Plugin-Client: douyin"))), /docs\/doubao\.md: line \d+: X-Cuddler-Plugin-Client is "douyin"/);
-});
-
-test("pack-hosts builds the WorkBuddy and Doubao packages: the host's own files, the skills rewritten for it, reproducible", () => {
-  const version = readFileSync(join(ROOT, "VERSION"), "utf8").trim();
-  const wb = new Map(workbuddyPackage(ROOT).map((e) => [e.name, e.data]));
-  for (const name of [".codebuddy-plugin/plugin.json", ".mcp.json", "agents/cuddler-creator.md", "avatars/cuddler.png", "LICENSE", "README.md"]) assert.ok(wb.has(name), name);
-  const wbSkill = wb.get("skills/cuddler-generate/SKILL.md").toString();
-  const wbFront = parseFrontmatter(wbSkill).data;
-  assert.equal(wbFront.name, "cuddler-generate");
-  assert.equal(wbFront.description, parseFrontmatter(readFileSync(join(ROOT, "skills/cuddler-generate/SKILL.md"), "utf8")).data.description);
-  assert.equal(wbFront.display_name, "Cuddler 出片与出图");
-  assert.equal(wbFront.version, version);
-  assert.equal(wbFront.author, "Cuddler");
-  assert.ok(wbFront.description_zh && wbFront.description_en && wbFront.display_name_en);
-  // The body after the frontmatter is the skill's own, byte for byte.
-  const body = (text) => text.slice(text.indexOf("\n---\n", 4) + 5);
-  assert.equal(body(wbSkill), body(readFileSync(join(ROOT, "skills/cuddler-generate/SKILL.md"), "utf8")));
-  assert.ok(!wb.has("skills/cuddler-setup/SKILL.md"), "cuddler-setup is for coding agents, not WorkBuddy");
-  assert.ok(wb.has("skills/cuddler-watermark/scripts/watermark.sh"));
-
-  const db = new Map(doubaoPackage(ROOT).map((e) => [e.name, e.data]));
-  for (const name of ["plugin.json", "mcp.json", "com.doubao/assets/plugin-icon.png"]) assert.ok(db.has(name), name);
-  assert.deepEqual([...db.keys()].filter((n) => n.endsWith("SKILL.md")).sort(), ["skills/cuddler-character-clip/SKILL.md", "skills/cuddler-generate/SKILL.md"]);
-  const dbSkill = db.get("skills/cuddler-character-clip/SKILL.md").toString();
-  const front = dbSkill.split("\n").slice(1, dbSkill.split("\n").indexOf("---", 1));
-  assert.equal(front[0], "name: cuddler-character-clip");
-  assert.match(front[1], /^description: '.{1,300}'$/);
-  assert.deepEqual(front.slice(2).map((line) => line.split(":")[0]), ["metadata", "  display_name", "  display_description"]);
-  assert.ok(db.size <= DOUBAO_LIMITS.entries);
-
-  // Same files, same bytes; and packHosts writes a folder and a ZIP per host.
-  assert.ok(buildHostZip(ROOT, "doubao").data.equals(buildHostZip(ROOT, "doubao").data));
-  const out = mkdtempSync(join(tmpdir(), "cuddler-hosts-test-"));
-  try {
-    const written = packHosts(ROOT, out);
-    assert.deepEqual(written.map((w) => w.host), ["workbuddy", "doubao"]);
-    for (const { host, folder, zip } of written) {
-      assert.ok(existsSync(join(folder, host === "workbuddy" ? ".codebuddy-plugin/plugin.json" : "plugin.json")));
-      assert.ok(zip.endsWith(`cuddler-${version}-${host}.zip`));
-      const names = readZip(readFileSync(zip)).map((e) => e.name);
-      assert.ok(names.includes(host === "workbuddy" ? ".codebuddy-plugin/plugin.json" : "plugin.json"));
-    }
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
 });

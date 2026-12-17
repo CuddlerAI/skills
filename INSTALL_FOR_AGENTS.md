@@ -8,8 +8,7 @@ The user pasted this file, or a prompt that points to it, so you install Cuddler
    - Codex → run `codex plugin marketplace add CuddlerAI/skills`, then `codex plugin add cuddler@cuddler`.
    - Cursor → run `git clone https://github.com/CuddlerAI/skills ~/.cursor/plugins/local/cuddler`, then ask the user to reload Cursor.
    - Grok Bot → follow https://github.com/CuddlerAI/skills/blob/main/docs/grok-bot.md: the user adds Cuddler as a custom connector, or, when the user asks you to, add the MCP server `https://mcp.cuddler.ai/mcp` by its URL yourself.
-   - WorkBuddy → follow https://github.com/CuddlerAI/skills/blob/main/docs/workbuddy.md: the user adds Cuddler as a custom connector or imports the Cuddler expert package.
-   - Doubao (豆包电脑版, 豆包工作) → follow https://github.com/CuddlerAI/skills/blob/main/docs/doubao.md: the user adds Cuddler as a custom connector or uploads the personal plugin.
+   - WorkBuddy → follow https://github.com/CuddlerAI/skills/blob/main/docs/workbuddy.md: the user adds Cuddler as a custom connector in the international desktop app.
    - Hermes Agent → follow https://github.com/CuddlerAI/skills/blob/main/docs/hermes.md completely.
    - OpenClaw → run `openclaw plugins install clawhub:cuddler`; it brings the skills and the MCP server.
    - Any other agent → if it installs plugins or skills from a GitHub repository, install them from `CuddlerAI/skills`, or run `npx skills add CuddlerAI/skills`. Then add the MCP server `https://mcp.cuddler.ai/mcp` (Streamable HTTP, OAuth) with your own MCP command or settings; `.mcp.other.json` in the repository has it in the common `mcpServers` format, with headers you can send if your agent supports them. Don't hand-edit config files you don't understand; show the user what to add instead.
@@ -20,7 +19,6 @@ The user pasted this file, or a prompt that points to it, so you install Cuddler
    - Cursor: Cursor's MCP settings → Cuddler → Connect.
    - Grok Bot: Connect apps → Cuddler → Authenticate.
    - WorkBuddy: the Cuddler connector → Trust, then Connect.
-   - Doubao: Authorize when Doubao asks, after saving the connector.
    - Hermes Agent: `hermes mcp login cuddler`, then `hermes mcp test cuddler`.
    - OpenClaw: in the Control UI, Plugins → Cuddler → Accounts → Connect; or run `openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --header X-Cuddler-Plugin-Version=0.3.22 --timeout 240`, then `openclaw mcp login cuddler` and give the user the link it prints. Then a new session.
    - Others: the agent's own MCP sign-in.

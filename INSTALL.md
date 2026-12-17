@@ -1,6 +1,6 @@
 # Install
 
-Two parts: the **skills** (instructions your agent reads) and the **Cuddler MCP server** (the tools that actually make images and videos). Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program; free plans, trials and gifted plans can't connect. On Claude Code, the Claude desktop app, Codex, Cursor and OpenClaw the plugin brings both; on Hermes Agent the plugin brings the skills and one command adds the server; on Grok Bot and other agents you add the server yourself.
+Two parts: the **skills** (instructions your agent reads) and the **Cuddler MCP server** (the tools that actually make images and videos). Any Cuddler account whose stated age is 18 or older can connect, on any plan; making images and videos spends your credits. On Claude Code, the Claude desktop app, Codex, Cursor and OpenClaw the plugin brings both; on Hermes Agent the plugin brings the skills and one command adds the server; on Grok Bot and other agents you add the server yourself.
 
 ## Claude Code
 

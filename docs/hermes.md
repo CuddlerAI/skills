@@ -2,7 +2,7 @@
 
 Two parts, like every host: the **plugin** brings the five Cuddler skills, and the **Cuddler MCP server** brings the tools that make images and videos. Hermes plugins can't declare a server that signs in with OAuth, so you add the server to Hermes' configuration yourself, with one command.
 
-Written against Hermes Agent 0.23.6, in a terminal on the machine Hermes runs on. Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program.
+Written against Hermes Agent 0.23.6, in a terminal on the machine Hermes runs on. Any Cuddler account whose stated age is 18 or older can connect.
 
 ## Steps
 

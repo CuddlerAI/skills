@@ -2,7 +2,7 @@
 
 The Claude desktop app and Cowork install plugins from a file: Customize → Plugins → Add → **Upload plugin**. Each release carries `cuddler-<version>.plugin` (and the same file as `cuddler.plugin`), which holds the five Cuddler skills and the Cuddler connector, so one upload replaces adding the connector by hand and uploading five skill ZIPs.
 
-Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program.
+Any Cuddler account whose stated age is 18 or older can connect.
 
 ## Steps
 

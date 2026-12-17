@@ -6,7 +6,7 @@ Versions stay at 0.x while the skills are in beta: a minor version may change th
 
 ## [0.3.22] — 2026-12-02
 
-More places to install Cuddler: Hermes Agent, Grok Bot, WorkBuddy, Cursor's local plugins folder and the Claude desktop app from one file, and a prompt any agent can follow. Each host now tells the Cuddler server which app and which plugin version a connection comes from. What the skills do is unchanged.
+More places to install Cuddler: Hermes Agent, Grok Bot, WorkBuddy, Cursor's local plugins folder and the Claude desktop app from one file, and a prompt any agent can follow. Each host now tells the Cuddler server which app and which plugin version a connection comes from. The skills and docs now say that any adult Cuddler account can connect.
 
 ### Added
 
@@ -22,6 +22,7 @@ More places to install Cuddler: Hermes Agent, Grok Bot, WorkBuddy, Cursor's loca
 
 - **One MCP configuration per host.** `.mcp.claude.json` (Claude Code), `.mcp.codex.json` (Codex), `.mcp.cursor.json` (Cursor), `.mcp.hermes.yaml` (Hermes Agent), `.mcp.other.json` (other agents) and the server in `openclaw.plugin.json` each send `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client` with the host (`claude_code`, `claude_desktop`, `codex`, `cursor`, `grok_bot`, `hermes`, `openclaw`, `workbuddy` or `other`) and `X-Cuddler-Plugin-Version`. The root `.mcp.json` is gone: Claude Code loads a root `.mcp.json` next to the file its manifest names and keeps the root one, which would hide the host. The headers say nothing about the user; the OpenAI directory package still sends none.
 - `validate.mjs` checks every host configuration (`.grok-plugin/` included, with its `"placement": "server"`), the Hermes adapter and its install commands, `releases/claude/latest.json`, and that every `X-Cuddler-Plugin-Version` in the repository (docs and `claims.json` included) is `VERSION` and every `X-Cuddler-Plugin-Client` is a known host. `bump.mjs` moves those headers and the versions of `plugin.yaml` and `.grok-plugin/plugin.json`, renders the README blocks again and rewrites `latest.json`.
+- **Any adult account can connect.** Since 2026-12-10 Cuddler connects every account whose stated age is 18 or older, on any plan, and credits are the only limit. The README, the install guides, the Codex listing, `claims.json` and the `account_not_eligible` rows of `cuddler-setup` and `cuddler-generate` say so: the accounts Cuddler doesn't connect are under 18, managed by a guardian, or signed up with a password and not yet verified.
 - `cuddler-review` and `cuddler-watermark` say "do not install them without asking" about ffmpeg, the same rule in words that Hermes' install scan reads as one.
 
 ## [0.3.21] — 2026-10-16

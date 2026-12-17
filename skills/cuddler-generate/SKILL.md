@@ -102,7 +102,7 @@ After "proceed" (with `confirmation: "host"`, right after the price line): `crea
 | `permission_not_granted` | Spending was not allowed when Cuddler was connected | The `cuddler-setup` skill |
 | `feature_unavailable` | The plan doesn't include it | Say so; offer images if those are open |
 | Daily limit reached | Cuddler set a daily limit for this connection and it is spent | Stop; it resets at `budget.resetsAt` |
-| A 403 or `account_not_eligible` from any tool | Connecting is for paid Cuddler plans (Lite, Pro or Ultra) and creator partners; free plans, trials and gifted plans can't connect | Stop and say so; the `cuddler-setup` skill. Don't suggest a plan or an upgrade |
+| A 403 or `account_not_eligible` from any tool | Cuddler doesn't connect this account: it is under 18 or managed by a guardian, or it signed up with a password and hasn't verified its email yet. The error's message says which | Stop and pass the message on; the `cuddler-setup` skill. Don't suggest a plan or an upgrade |
 | Not enough credits | The balance is below the price; nothing was charged | Stop and say so; something the balance covers (a shorter clip, an image) is a new quote and gate |
 | `member_cost_breaker` | This billing period's plan credits can no longer be spent through agents; only credits the user bought can, and they don't cover this | Stop and say so: until the date in `resetsAt` (until the plan renews when there is none), nothing was charged, the Cuddler app is not affected. Don't suggest buying credits or a plan |
 | Model or option not in the plan | | Offer an available model |

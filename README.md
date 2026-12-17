@@ -28,7 +28,7 @@ Read https://github.com/CuddlerAI/skills/blob/main/INSTALL_FOR_AGENTS.md and ins
 
 ## What you need
 
-- A Cuddler account on a paid plan (Lite, Pro or Ultra), or in Cuddler's Creator Partnership Program. You sign in once in your browser, and the setup skill tells you what your plan can make.
+- A Cuddler account whose stated age is 18 or older, on any plan. You sign in once in your browser, and the setup skill tells you what your account can make.
 - `curl`, which the skills use to save finished files; `ffmpeg` and `ffprobe` only for `cuddler-review` and `cuddler-watermark`.
 - Room in your project: finished files go to `./out/` (character clips to `./cc/`, reviewed clips to `./clips/` and `<clip>.review/`). Add those folders to your `.gitignore` if the project is a repository.
 
@@ -183,7 +183,7 @@ Cuddler's server charges at most the quoted price for each render, and in agents
 <!-- /claims:limits -->
 
 <!-- claims:plans -->
-Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program; free plans, trials and gifted plans can't connect. Videos need a plan that includes video. The setup skill tells you what your account can make.
+Any Cuddler account whose stated age is 18 or older can connect, on any plan; an account that signed up with a password verifies its email address first. Making images and videos spends your credits. The setup skill tells you what your account can make.
 <!-- /claims:plans -->
 
 ## Privacy and safety

@@ -73,7 +73,7 @@ Call `whoami` and tell the user, in one short paragraph: the account this connec
 | `features.videos` is false | Videos aren't open for this plan | Images only. If asked which plans include video, `list_models` shows `requiredPlan`; send no plan or purchase links and don't suggest an upgrade |
 | `features.images` and `features.videos` are false | Nothing to generate on this account | Say so and stop |
 | `permission_not_granted` from a tool | As the first row | Step 2 |
-| A 403 or `account_not_eligible` from any tool, or the sign-in page says the account can't be connected | Connecting is for paid Cuddler plans (Lite, Pro or Ultra) and creator partners; free plans, trials and gifted plans can't connect | Say so and stop; send no plan or purchase links and don't suggest an upgrade |
+| A 403 or `account_not_eligible` from any tool, or the sign-in page says the account can't be connected | Cuddler doesn't connect this account: it is under 18 or managed by a guardian, or it signed up with a password and hasn't verified its email yet. The error's message says which | Pass the message on and stop; when it asks for a verified email, the user verifies it in the Cuddler app or on cuddler.ai and connects again. Send no plan or purchase links and don't suggest an upgrade |
 | A sign-in error, or the tools disappear | The sign-in expired or was revoked | Step 2 |
 
 ## Step 4 — Optional: one quoted test image

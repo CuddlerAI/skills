@@ -7,8 +7,8 @@
 // carries a short Claude manifest written from it. ClawHub files a package with one as a bundle plugin (without it ClawHub
 // takes the package for a code plugin and asks for its source code), and OpenClaw 2026.10.3 loads the package through it:
 // skills/ and .mcp.json, with that manifest's description on the plugin page. So the package's .mcp.json is the OpenClaw
-// form of the server, written from openclaw.plugin.json; the repository's .mcp.json stays the way Claude Code, Codex and
-// Cursor read it. README.md comes from clawhub/README.md and the icon from assets/logo.png, at the path where OpenClaw looks
+// form of the server, written from openclaw.plugin.json, with OpenClaw's client header; the other hosts read their own
+// MCP configurations from the repository. README.md comes from clawhub/README.md and the icon from assets/logo.png, at the path where OpenClaw looks
 // for one. The build stops when validate.mjs reports an error, and the same files always give the same package.
 
 import { createHash } from "node:crypto";

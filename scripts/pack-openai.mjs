@@ -5,10 +5,11 @@
 //   node scripts/pack-openai.mjs [--out <file>]    (default: dist/cuddler-<version>-openai.zip)
 //
 // The plugin sits at the root of the archive with the Codex manifest only: .codex-plugin/plugin.json, .mcp.json,
-// skills/, assets/, LICENSE and TRADEMARKS.md. Other hosts' manifests, the evals, CI files and docs stay out. The package's
-// .mcp.json is the repository's without request headers: the directory rejects a server with headers, so the source header
-// the marketplace installs send stays out, and Cuddler tells directory connections apart by their OAuth client. The build
-// stops when validate.mjs reports an error, and the same files always give the same bytes.
+// skills/, assets/, LICENSE and TRADEMARKS.md. Other hosts' manifests and MCP configurations, the evals, CI files and docs
+// stay out. The package's .mcp.json is the repository's .mcp.codex.json without request headers, and its manifest points
+// at it: the directory rejects a server with headers, so the source, client and version headers the marketplace installs
+// send stay out, and Cuddler tells directory connections apart by their OAuth client. The build stops when validate.mjs
+// reports an error, and the same files always give the same bytes.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -17,8 +18,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { validate } from "./validate.mjs";
 
-/** What the package holds; the directory reads the manifest, the MCP configuration, the skills and the images. */
-export const PACKAGE_ENTRIES = Object.freeze([".codex-plugin/plugin.json", ".mcp.json", "LICENSE", "TRADEMARKS.md", "assets", "skills"]);
+/** What the package copies from the repository; the directory reads the manifest, the skills and the images. */
+export const PACKAGE_ENTRIES = Object.freeze([".codex-plugin/plugin.json", "LICENSE", "TRADEMARKS.md", "assets", "skills"]);
+/** The package's MCP configuration, written from the repository's Codex configuration. */
+export const PACKAGE_MCP = ".mcp.json";
+/** The repository's Codex MCP configuration, which the Codex manifest names. */
+const CODEX_MCP = ".mcp.codex.json";
+const CODEX_MANIFEST = ".codex-plugin/plugin.json";
 /** Upload limits of the directory. */
 export const ARCHIVE_LIMITS = Object.freeze({ bytes: 100 * 1024 * 1024, entries: 5000, depth: 20 });
 
@@ -39,6 +45,7 @@ export function packageFiles(root) {
     if (!existsSync(join(root, entry))) throw new Error(`${entry} is missing`);
     walk(entry);
   }
+  files.push(PACKAGE_MCP);
   return files.sort();
 }
 
@@ -61,14 +68,18 @@ export function crc32(bytes) {
 const DOS_DATE_1980_01_01 = (0 << 9) | (1 << 5) | 1; // fixed timestamps keep the archive reproducible
 const UTF8_NAMES = 0x0800;
 
-/** A ZIP of { name, data, executable } entries: deflate where it helps, stored otherwise, no extra fields. */
-export function zip(entries) {
+/**
+ * A ZIP of { name, data, executable } entries: deflate where it helps, stored otherwise, no extra fields. With
+ * `store`, every entry is stored: zlib builds may deflate the same bytes differently, so a file whose sha256 is
+ * published ahead of the build (the Claude desktop package) is stored.
+ */
+export function zip(entries, { store = false } = {}) {
   const records = [];
   const directory = [];
   let offset = 0;
   for (const { name, data, executable } of entries) {
     const nameBytes = Buffer.from(name, "utf8");
-    const deflated = deflateRawSync(data, { level: 9 });
+    const deflated = store ? data : deflateRawSync(data, { level: 9 });
     const method = deflated.length < data.length ? 8 : 0;
     const body = method === 8 ? deflated : data;
     const crc = crc32(data);
@@ -115,9 +126,9 @@ export function zip(entries) {
   return Buffer.concat([...records, ...directory, end]);
 }
 
-/** The repository's .mcp.json without request headers on any server, as the directory takes it. */
+/** The repository's Codex MCP configuration without request headers on any server, as the directory takes it. */
 export function directoryMcpConfig(root) {
-  const config = JSON.parse(readFileSync(join(root, ".mcp.json"), "utf8"));
+  const config = JSON.parse(readFileSync(join(root, CODEX_MCP), "utf8"));
   const servers = Object.fromEntries(
     Object.entries(config.mcpServers ?? {}).map(([name, server]) => {
       const { headers, http_headers, ...rest } = server;
@@ -125,6 +136,22 @@ export function directoryMcpConfig(root) {
     }),
   );
   return Buffer.from(`${JSON.stringify({ ...config, mcpServers: servers }, null, 2)}\n`);
+}
+
+/** The Codex manifest pointing at the package's .mcp.json; every other byte is the repository's. */
+export function directoryManifest(root) {
+  const text = readFileSync(join(root, CODEX_MANIFEST), "utf8");
+  const from = `"mcpServers": "./${CODEX_MCP}"`;
+  if (text.split(from).length !== 2) throw new Error(`${CODEX_MANIFEST} must say ${from} once`);
+  return Buffer.from(text.replace(from, `"mcpServers": "./${PACKAGE_MCP}"`));
+}
+
+/** The bytes of one package entry. */
+export function packageEntry(root, rel) {
+  if (rel === PACKAGE_MCP) return { data: directoryMcpConfig(root), executable: false };
+  if (rel === CODEX_MANIFEST) return { data: directoryManifest(root), executable: false };
+  const abs = join(root, rel);
+  return { data: readFileSync(abs), executable: (statSync(abs).mode & 0o111) !== 0 };
 }
 
 /** Validates the repository, then writes the package to `out`. Throws when validation or a directory limit fails. */
@@ -139,13 +166,7 @@ export function packOpenai(root, out) {
   for (const rel of files) {
     if (rel.split("/").length > ARCHIVE_LIMITS.depth) throw new Error(`${rel} is nested deeper than ${ARCHIVE_LIMITS.depth} levels`);
   }
-  const archive = zip(
-    files.map((rel) => {
-      const abs = join(root, rel);
-      const data = rel === ".mcp.json" ? directoryMcpConfig(root) : readFileSync(abs);
-      return { name: rel, data, executable: (statSync(abs).mode & 0o111) !== 0 };
-    }),
-  );
+  const archive = zip(files.map((rel) => ({ name: rel, ...packageEntry(root, rel) })));
   if (archive.length > ARCHIVE_LIMITS.bytes) throw new Error(`the archive is ${archive.length} bytes; the directory takes at most 100 MB`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, archive);

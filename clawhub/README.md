@@ -17,19 +17,19 @@ Make AI videos and images on your own Cuddler account from OpenClaw. Ask in any 
 <!-- claims:install.openclaw -->
 ```bash
 openclaw plugins install clawhub:cuddler
-openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --timeout 240
+openclaw mcp add cuddler --url https://mcp.cuddler.ai/mcp --transport streamable-http --auth oauth --header X-Cuddler-Source=plugin --header X-Cuddler-Plugin-Client=openclaw --timeout 240
 openclaw mcp login cuddler
 ```
 <!-- /claims:install.openclaw -->
 
 The first command installs the four skills and the Cuddler MCP server. The other two sign you in from a terminal. In the Control UI you can skip them: open **Plugins → Cuddler → Accounts** and choose **Connect**.
 
-Either way a Cuddler page opens in your browser. Sign in, allow the connection and tick **Spend credits** if you want to make images and videos; it is never pre-selected. If your browser runs on another machine than OpenClaw, the page it lands on can't load: copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. The Cuddler tools appear in your next session.
+Either way a Cuddler page opens in your browser. Sign in. **Spend credits to make images and videos** is already ticked; untick it if OpenClaw shouldn't spend, then allow the connection. If your browser runs on another machine than OpenClaw, the page it lands on can't load: copy the `code` value from its address and run `openclaw mcp login cuddler --code <code>`. The Cuddler tools appear in your next session.
 
 ## What you need
 
 - OpenClaw 2026.9.9 or newer.
-- A Cuddler account on a paid plan (Lite, Pro or Ultra), or in Cuddler's Creator Partnership Program. The setup skill tells you what your plan can make.
+- A Cuddler account whose stated age is 18 or older, on any plan. The setup skill tells you what your account can make.
 - For `cuddler-review` and `cuddler-watermark`: `curl`, `ffmpeg` and `ffprobe` on the machine OpenClaw runs on (and network access in OpenClaw's sandbox, if you turn it on). Finished images and clips come back in your chat without them.
 
 ## Credits
@@ -43,7 +43,7 @@ Cuddler's server charges at most the quoted price for each render, and in agents
 <!-- /claims:limits -->
 
 <!-- claims:plans -->
-Connecting needs a paid Cuddler plan (Lite, Pro or Ultra) or a place in Cuddler's Creator Partnership Program; free plans, trials and gifted plans can't connect. Videos need a plan that includes video. The setup skill tells you what your account can make.
+Any Cuddler account whose stated age is 18 or older can connect, on any plan; an account that signed up with a password verifies its email address first. Making images and videos spends your credits. The setup skill tells you what your account can make.
 <!-- /claims:plans -->
 
 OpenClaw runs Cuddler's tools without stopping to ask, so the price question in your chat is the go-ahead: the skill makes nothing until you reply proceed. Anyone who can message your OpenClaw can ask for a render and reply too, so connect Cuddler to an OpenClaw that only you talk to, or limit who can use it.
@@ -54,7 +54,7 @@ OpenClaw runs Cuddler's tools without stopping to ask, so the price question in 
 - Your prompts and reference pictures go to Cuddler to make the render. Finished files come back in your chat, which fetches them from Cuddler's storage.
 - Everything you make stays private in your Cuddler account until you publish it in the Cuddler app.
 - The skills decline minors and school settings, real people, and other people's characters and brands.
-- The plugin adds one fixed header, `X-Cuddler-Source: plugin`, to its requests to the Cuddler MCP server, so Cuddler can count the connections that come from the plugin. It says nothing about you or your machine.
+- The plugin adds three fixed headers to its requests to the Cuddler MCP server, so Cuddler can count connections by app and plugin version: `X-Cuddler-Source: plugin`, `X-Cuddler-Plugin-Client: openclaw` and `X-Cuddler-Plugin-Version` with the plugin's version (a server you add with the command above sends only the first two). They say nothing about you or your machine.
 
 ## Source and support
 

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "cuddler",
+  "client": "claude_desktop",
+  "version": "0.3.22",
+  "fileName": "cuddler-0.3.22.plugin",
+  "downloadUrl": "https://github.com/CuddlerAI/skills/releases/download/v0.3.22/cuddler-0.3.22.plugin",
+  "sha256": "f3f68c2f2168554b6b50101c1dd3b7afdfd8e1d8035b67ea1af74c07707fbeda",
+  "sizeBytes": 399287,
+  "releaseUrl": "https://github.com/CuddlerAI/skills/releases/tag/v0.3.22"
+}

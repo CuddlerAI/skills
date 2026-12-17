@@ -1,0 +1,12 @@
+{
+  "mcp_servers": {
+    "cuddler": {
+      "url": "https://mcp.cuddler.ai/mcp",
+      "auth": "oauth",
+      "headers": {
+        "X-Cuddler-Source": "plugin",
+        "X-Cuddler-Plugin-Client": "hermes"
+      }
+    }
+  }
+}

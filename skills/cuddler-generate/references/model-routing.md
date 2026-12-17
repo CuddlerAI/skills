@@ -67,7 +67,7 @@ A refused call comes back as an error whose text starts with a code, followed by
 | `idempotency_key_reused`, `idempotency_key_spent` | The key belongs to another request | A new key is a new charge → new gate |
 | `concurrency_limit` | Every render slot is busy | Wait for a running video, then repeat with the same key |
 | a budget reason | Cuddler set a daily limit for this connection and it is spent | Stop; it resets at `budget.resetsAt` |
-| `account_not_eligible` (a 403 on any call) | Connecting is for paid Cuddler plans (Lite, Pro or Ultra) and creator partners; free plans, trials and gifted plans can't connect | Stop and say so; don't suggest a plan or an upgrade |
+| `account_not_eligible` (a 403 on any call) | Cuddler doesn't connect this account: it is under 18 or managed by a guardian, or it signed up with a password and hasn't verified its email yet. The error's message says which | Stop and pass the message on; don't suggest a plan or an upgrade |
 | `CREDIT_INSUFFICIENT` | The balance is below the price; nothing was charged | Stop and say so; something the balance covers is a new quote and gate |
 | `member_cost_breaker` (a `CREDIT_INSUFFICIENT` refusal) | This billing period's plan credits can no longer be spent through agents; `purchasedAvailable` is what the user bought | Stop and say so: until the date in `resetsAt` (until the plan renews when there is none), nothing was charged, the Cuddler app is not affected. Don't suggest buying credits or a plan |
 | `NOT_FOUND` | Wrong id, or not this account's | Check the id |

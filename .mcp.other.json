@@ -4,10 +4,12 @@
       "type": "http",
       "url": "https://mcp.cuddler.ai/mcp",
       "headers": {
-        "X-Cuddler-Source": "plugin"
+        "X-Cuddler-Source": "plugin",
+        "X-Cuddler-Plugin-Client": "other"
       },
       "http_headers": {
-        "X-Cuddler-Source": "plugin"
+        "X-Cuddler-Source": "plugin",
+        "X-Cuddler-Plugin-Client": "other"
       }
     }
   }

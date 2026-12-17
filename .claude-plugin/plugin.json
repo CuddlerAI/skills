@@ -1,6 +1,6 @@
 {
   "name": "cuddler",
-  "version": "0.3.21",
+  "version": "0.3.22",
   "description": "Make AI videos and images on your own Cuddler account from ChatGPT, Codex, Claude Code or Cursor: connect and sign in, quoted renders, character clips, local clip review and the Cuddler.ai watermark.",
   "author": {
     "name": "Cuddler",
@@ -15,6 +15,7 @@
   "supportUrl": "https://cuddler.ai/support",
   "privacyPolicyUrl": "https://cuddler.ai/privacy",
   "termsOfServiceUrl": "https://cuddler.ai/terms",
+  "mcpServers": "./.mcp.claude.json",
   "keywords": [
     "cuddler",
     "video-generation",
